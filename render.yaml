@@ -1,8 +1,8 @@
-# Render.com Blueprint - Deploy Backend + AI Services
-# This file defines both services for automatic deployment
+# Render.com Blueprint - Deploy AI Service + Express Gateway
+# Docs: https://render.com/docs/blueprint-spec
 
 services:
-  # Python AI Service (FastAPI + CrewAI) - Deploy this FIRST
+  # 1. Python AI Service (FastAPI + Gemini / OpenRouter Orchestrator)
   - type: web
     name: resume-builder-ai
     runtime: python
@@ -11,26 +11,35 @@ services:
     rootDir: ai_service
     buildCommand: pip install -r requirements.txt
     startCommand: uvicorn main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
     envVars:
-      - key: GOOGLE_API_KEY
-        sync: false  # Set this manually in Render dashboard
+      - key: PYTHON_VERSION
+        value: "3.11.7"
       - key: PYTHONUNBUFFERED
         value: "1"
+      - key: GOOGLE_API_KEY
+        sync: false  # Optional free-tier fallback key (set in Render dashboard)
+      - key: OPENROUTER_API_KEY
+        sync: false  # Optional free-tier fallback key (set in Render dashboard)
+      - key: ALLOWED_ORIGINS
+        value: "https://resume-builder-parser-analyzer-pro.vercel.app"
 
-  # Express Backend Server - Depends on AI service
+  # 2. Express Backend Gateway (proxies AI requests + SSE streams)
   - type: web
     name: resume-builder-backend
     runtime: node
     region: oregon
     plan: free
     rootDir: server
-    buildCommand: npm install
+    buildCommand: npm ci
     startCommand: node index.js
+    healthCheckPath: /health
     envVars:
       - key: NODE_ENV
         value: production
+      - key: NODE_VERSION
+        value: "22"
       - key: AI_SERVICE_URL
-        fromService:
-          name: resume-builder-ai
-          type: web
-          property: host
+        sync: false  # Set to full URL e.g. https://resume-builder-ai.onrender.com (no trailing slash)
+      - key: CLIENT_URL
+        value: "https://resume-builder-parser-analyzer-pro.vercel.app"

@@ -40,8 +40,12 @@ router.post('/export', async (req, res) => {
                 printBackground: true
             })
 
+            const safeFilename = String(filename)
+                .replace(/[^a-zA-Z0-9._-]/g, '_')
+                .slice(0, 100) || 'resume.pdf'
+
             res.setHeader('Content-Type', 'application/pdf')
-            res.setHeader('Content-Disposition', `attachment; filename="${filename}"`)
+            res.setHeader('Content-Disposition', `attachment; filename="${safeFilename}"`)
             return res.send(pdfBuffer)
         } finally {
             await browser.close()

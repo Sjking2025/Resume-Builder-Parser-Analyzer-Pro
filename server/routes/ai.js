@@ -21,12 +21,13 @@ const axios = require('axios')
 const CircuitBreaker = require('../utils/circuit-breaker')
 const router = express.Router()
 
-// AI routes rate limiter: 20 requests per 15 minutes
+// AI routes rate limiter: 20 requests per 15 minutes (exclude lightweight health/catalog reads)
 const aiLimiter = rateLimit({
     windowMs: 15 * 60 * 1000,
     max: 20,
     standardHeaders: true,
     legacyHeaders: false,
+    skip: (req) => req.path === '/health' || req.path === '/models' || req.path === '/providers/health',
     message: { error: 'AI rate limit exceeded, please try again later' }
 })
 router.use(aiLimiter)
@@ -72,8 +73,9 @@ const upload = multer({
     limits: { fileSize: 10 * 1024 * 1024 } // 10MB limit
 })
 
-// Python AI service URL
-const AI_SERVICE_URL = process.env.AI_SERVICE_URL || 'http://localhost:8000'
+// Python AI service URL (normalized: strip trailing slashes, prepend http:// if bare host:port)
+const rawAiUrl = (process.env.AI_SERVICE_URL || 'http://localhost:8000').trim().replace(/\/+$/, '')
+const AI_SERVICE_URL = /^https?:\/\//i.test(rawAiUrl) ? rawAiUrl : `http://${rawAiUrl}`
 
 /**
  * GET /api/ai/health
@@ -492,9 +494,11 @@ router.post('/portfolio-enhance-stream', async (req, res) => {
     } catch (error) {
         safeLogError('Portfolio Stream Error', error)
 
-        // Send error as SSE event
-        res.setHeader('Content-Type', 'text/event-stream')
-        res.flushHeaders()
+        // Send error as SSE event (guard against duplicate headers when stream already started)
+        if (!res.headersSent) {
+            res.setHeader('Content-Type', 'text/event-stream')
+            res.flushHeaders()
+        }
 
         if (error.code === 'ECONNREFUSED') {
             res.write(`data: ${JSON.stringify({
@@ -640,8 +644,10 @@ router.post('/skill-gap/roadmap-stream', async (req, res) => {
     } catch (error) {
         safeLogError('Roadmap Stream Error', error)
 
-        res.setHeader('Content-Type', 'text/event-stream')
-        res.flushHeaders()
+        if (!res.headersSent) {
+            res.setHeader('Content-Type', 'text/event-stream')
+            res.flushHeaders()
+        }
 
         res.write(`data: ${JSON.stringify({
             error: error.code === 'ECONNREFUSED' ? 'AI service is not running' : error.message,
