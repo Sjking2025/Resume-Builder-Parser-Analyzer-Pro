@@ -93,7 +93,7 @@ const AIAnalysisPage = () => {
                          AI RESUME ANALYSIS REPORT
 ================================================================================
 Generated: ${date} at ${time}
-Powered by CrewAI + Google Gemini 2.5 Flash
+Powered by CrewAI + Google Gemini 3.8 Flash (Free Tier)
 
 ================================================================================
 1. RESUME OVERVIEW

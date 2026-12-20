@@ -1,8 +1,8 @@
 """
 Google Gemini Provider — Wraps the Google GenAI SDK.
 
-Supports Gemini 2.5 Flash (free), Gemini 2.5 Pro (paid),
-and Gemini 1.5 Flash (free).
+Supports Gemini Free Tier models: Gemini 3.8 Flash, Gemini 3.6 Flash,
+Gemini 3.5 Flash-Lite, Gemini 3.1 Flash-Lite, and Gemma 4 (31B/26B).
 
 RESILIENCE DESIGN:
 - Classifies 404 NOT_FOUND errors as rate-limit-like to trigger failover
@@ -99,11 +99,14 @@ class GeminiProvider(BaseProvider):
             )
 
     def list_available_models(self) -> list[str]:
-        """Return model IDs that Google Gemini can serve."""
+        """Return model IDs that Google Gemini free tier can serve."""
         return [
-            "google/gemini-2.5-flash",
-            "google/gemini-2.5-pro",
-            "google/gemini-1.5-flash",
+            "google/gemini-3.8-flash",
+            "google/gemini-3.6-flash",
+            "google/gemini-3.5-flash-lite",
+            "google/gemini-3.1-flash-lite",
+            "google/gemma-4-31b-it",
+            "google/gemma-4-26b-a4b-it",
         ]
 
     def health_check(self) -> ProviderHealth:

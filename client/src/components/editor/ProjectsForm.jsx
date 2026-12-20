@@ -2,9 +2,10 @@ import React, { useState } from 'react'
 import useResumeStore from '../../store/useResumeStore'
 import { FaCode, FaPlus, FaTrash } from 'react-icons/fa'
 import BulletTextarea from './BulletTextarea'
+import ItemReorderWrapper from './ItemReorderWrapper'
 
 const ProjectsForm = () => {
-  const { resume, addProject, updateProject, removeProject } = useResumeStore()
+  const { resume, addProject, updateProject, removeProject, reorderItem } = useResumeStore()
 
   const emptyProject = {
     name: '',
@@ -35,7 +36,12 @@ const ProjectsForm = () => {
 
       {/* Existing Projects */}
       {resume.projects.map((proj, index) => (
-        <div key={index} className="bg-gray-50 rounded-lg p-4 mb-4 border border-gray-200">
+        <ItemReorderWrapper
+          key={index}
+          index={index}
+          total={resume.projects.length}
+          onMove={(src, dest) => reorderItem('projects', src, dest)}
+        >
           <div className="flex justify-between items-start mb-3">
             <h4 className="font-semibold text-gray-900">{proj.name}</h4>
             <button
@@ -79,7 +85,7 @@ const ProjectsForm = () => {
               className="input-field text-sm resize-none"
             />
           </div>
-        </div>
+        </ItemReorderWrapper>
       ))}
 
       {/* Add New Project */}

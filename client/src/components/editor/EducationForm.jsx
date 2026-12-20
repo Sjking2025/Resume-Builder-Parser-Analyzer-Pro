@@ -1,9 +1,10 @@
 import React, { useState } from 'react'
 import useResumeStore from '../../store/useResumeStore'
 import { FaGraduationCap, FaPlus, FaTrash } from 'react-icons/fa'
+import ItemReorderWrapper from './ItemReorderWrapper'
 
 const EducationForm = () => {
-  const { resume, addEducation, updateEducation, removeEducation } = useResumeStore()
+  const { resume, addEducation, updateEducation, removeEducation, reorderItem } = useResumeStore()
   const [editingIndex, setEditingIndex] = useState(null)
 
   const emptyEducation = {
@@ -37,7 +38,12 @@ const EducationForm = () => {
 
       {/* Existing Education */}
       {resume.education.map((edu, index) => (
-        <div key={index} className="bg-gray-50 rounded-lg p-4 mb-4 border border-gray-200">
+        <ItemReorderWrapper
+          key={index}
+          index={index}
+          total={resume.education.length}
+          onMove={(src, dest) => reorderItem('education', src, dest)}
+        >
           <div className="flex justify-between items-start mb-3">
             <h4 className="font-semibold text-gray-900">{edu.degree} {edu.field && `in ${edu.field}`}</h4>
             <button
@@ -92,7 +98,7 @@ const EducationForm = () => {
               className="input-field text-sm"
             />
           </div>
-        </div>
+        </ItemReorderWrapper>
       ))}
 
       {/* Add New Education */}

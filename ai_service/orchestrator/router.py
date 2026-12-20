@@ -53,19 +53,34 @@ def resolve_model(
     if model_id and model_id != "auto":
         model = registry.get_model(model_id)
         if model:
+            if not model.is_free:
+                print(f"[Router] Model {model_id} is not free. Enforcing free model policy.")
+                raise ValueError(f"Model {model_id} is a paid model. This application only uses free models.")
             if provider and model.provider != provider:
                 print(f"[Router] Explicit model {model_id} incompatible with provider {provider}, falling back to auto")
             else:
                 return model
-        # Model not in registry — could be a direct model ID the user typed
-        # Return a synthetic entry so the provider can attempt it
-        print(f"[Router] Model {model_id} not in registry, passing through to provider")
+        # Model not in registry — verify it is a recognized free model before passing through
+        allowed_free_google = {
+            "gemini-3.8-flash", "google/gemini-3.8-flash",
+            "gemini-3.6-flash", "google/gemini-3.6-flash",
+            "gemini-3.5-flash-lite", "google/gemini-3.5-flash-lite",
+            "gemini-3.1-flash-lite", "google/gemini-3.1-flash-lite",
+            "gemma-4-31b-it", "google/gemma-4-31b-it",
+            "gemma-4-26b-a4b-it", "google/gemma-4-26b-a4b-it",
+        }
+        is_free_allowed = model_id in allowed_free_google or ":free" in model_id
+        if not is_free_allowed:
+            print(f"[Router] Model {model_id} is not in the allowed free model list. Enforcing free models only.")
+            raise ValueError(f"Model '{model_id}' is not an authorized free model. This application only uses free models.")
+
+        print(f"[Router] Verified free model {model_id} not in registry, passing through to provider")
         from .models import ModelCapabilities
         return ModelEntry(
             id=model_id,
             provider=provider or _guess_provider(model_id),
             display_name=model_id,
-            is_free=":free" in model_id,
+            is_free=True,
             context_window=128000,
             max_output_tokens=32000,
             capabilities=ModelCapabilities(),
@@ -166,7 +181,8 @@ def mark_model_failed(model_id: str, error: ProviderError):
 
 def _guess_provider(model_id: str) -> str:
     """Guess the provider from a model ID."""
-    if model_id.startswith("google/") or model_id.startswith("gemini"):
+    lower = model_id.lower()
+    if lower.startswith("google/") or "gemini" in lower or "gemma" in lower:
         return "google"
     return "openrouter"
 

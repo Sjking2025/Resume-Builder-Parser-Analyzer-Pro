@@ -262,6 +262,18 @@ const useResumeStore = create(
                     isDirty: true,
                 }),
 
+            reorderItem: (sectionKey, sourceIndex, destinationIndex) => set((state) => {
+                if (!state.resume[sectionKey] || !Array.isArray(state.resume[sectionKey])) return state;
+                const list = [...state.resume[sectionKey]];
+                if (sourceIndex < 0 || sourceIndex >= list.length || destinationIndex < 0 || destinationIndex >= list.length) return state;
+                const [movedItem] = list.splice(sourceIndex, 1);
+                list.splice(destinationIndex, 0, movedItem);
+                return {
+                    resume: { ...state.resume, [sectionKey]: list },
+                    isDirty: true
+                };
+            }),
+
             updateSectionOrder: (newOrder) => set({ sectionOrder: newOrder, isDirty: true }),
 
             updateFormatting: (formatting) =>

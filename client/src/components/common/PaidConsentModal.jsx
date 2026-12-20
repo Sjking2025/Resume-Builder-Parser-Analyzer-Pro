@@ -65,7 +65,7 @@ const PaidConsentModal = () => {
       <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden animate-slide-up border border-amber-200">
         <div className="bg-gradient-to-r from-amber-500 to-orange-500 p-5 flex justify-between items-center text-white">
           <h2 className="text-lg font-bold flex items-center gap-2">
-            <FaExclamationTriangle /> Paid Model Consent
+            <FaExclamationTriangle /> Free AI Model Rate Limit
           </h2>
           <button onClick={() => setIsOpen(false)} className="text-amber-100 hover:text-white transition-colors">
             <FaTimes size={18} />
@@ -73,8 +73,8 @@ const PaidConsentModal = () => {
         </div>
         
         <div className="p-6">
-          <p className="text-sm text-gray-700 mb-5 leading-relaxed font-medium">
-            All compatible <strong className="text-green-600">free models</strong> are currently exhausted, rate-limited, or unavailable. 
+          <p className="text-sm text-gray-700 mb-4 leading-relaxed font-medium">
+            All compatible <strong className="text-emerald-600">free models</strong> (Gemini 3.8 Flash, Gemini 3.6 Flash, Gemini 3.5 Flash-Lite, Gemini 3.1 Flash-Lite, Gemma 4) are currently rate-limited or in cooldown. 
           </p>
           <p className="text-sm text-gray-600 mb-5 leading-relaxed">
             Would you like to switch to a premium model to continue? This may incur charges on your API key.
@@ -100,8 +100,9 @@ const PaidConsentModal = () => {
               </select>
             </div>
           ) : (
-            <div className="p-4 bg-red-50 text-red-600 rounded-lg text-sm mb-6">
-              No premium models available in the current configuration.
+            <div className="p-4 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-xl text-sm mb-6">
+              <p className="font-semibold mb-1">100% Free-Tier Mode Active</p>
+              <p className="text-xs text-emerald-700">This application strictly operates on Google Gemini free models (Gemini 3.8 Flash, Gemini 3.6 Flash, Gemini 3.5 Flash-Lite, Gemini 3.1 Flash-Lite, and Gemma 4) to ensure you are never billed. Free models recover rapidly from temporary rate limits.</p>
             </div>
           )}
 

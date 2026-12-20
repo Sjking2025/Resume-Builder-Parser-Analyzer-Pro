@@ -11,7 +11,7 @@ import { API_ENDPOINTS } from '../../config/api';
  */
 const ApiKeyModal = () => {
   const [isOpen, setIsOpen] = useState(false);
-  const [provider, setProvider] = useState('openrouter');
+  const [provider, setProvider] = useState('google');
   const [apiKey, setApiKey] = useState('');
   const [model, setModel] = useState('');
   const [routingPref, setRoutingPref] = useState('free_first');
@@ -72,13 +72,8 @@ const ApiKeyModal = () => {
   };
 
   const googleCategories = {
-    general: 'Latest',
-    reasoning: 'Reasoning',
-    image: 'Image Generation',
-    video: 'Video',
-    audio: 'Speech & Audio',
-    embedding: 'Embeddings',
-    legacy: 'Legacy'
+    general: 'Gemini 3 Flash & Lite (Free)',
+    reasoning: 'Gemma 4 Reasoning (Free)',
   };
 
   const groupedModels = useMemo(() => {
@@ -139,7 +134,7 @@ const ApiKeyModal = () => {
   const handleClear = () => {
     setApiKey('');
     setModel('');
-    setProvider('openrouter');
+    setProvider('google');
     setRoutingPref('free_first');
     sessionStorage.removeItem('customApiKey');
     sessionStorage.removeItem('customAiModel');
@@ -343,11 +338,11 @@ const ApiKeyModal = () => {
               )}
 
               {/* Legend */}
-              <div className="flex items-center gap-4 text-xs text-gray-500">
-                <span className="flex items-center gap-1"><FaCircle className="text-emerald-500 text-[8px]" /> Free</span>
-                <span className="flex items-center gap-1"><FaCircle className="text-amber-500 text-[8px]" /> Paid</span>
-                <span className="text-gray-400">&middot;</span>
-                <span>Auto-failover between free models</span>
+              <div className="flex items-center justify-between text-xs text-gray-500 bg-emerald-50 border border-emerald-100 rounded-lg p-2.5">
+                <span className="flex items-center gap-1.5 font-medium text-emerald-800">
+                  <FaCheck className="text-emerald-600 text-[10px]" /> 100% Free Tier Verified Models
+                </span>
+                <span className="text-emerald-700">Zero Token Cost &middot; Auto-Failover</span>
               </div>
               
               {/* Save Button */}
@@ -389,6 +384,19 @@ const ApiKeyModal = () => {
  */
 const FALLBACK_MODELS = [
   {
+    id: 'google/gemini-3.8-flash',
+    provider: 'google',
+    display_name: 'Gemini 3.8 Flash',
+    is_free: true,
+    context_window: 1048576,
+    capabilities: { vision: true, reasoning: true, streaming: true, tool_calling: true },
+    category: 'general',
+    speed: 'fast',
+    quality: 'very_high',
+    input_price_per_million: 0,
+    output_price_per_million: 0,
+  },
+  {
     id: 'google/gemini-3.6-flash',
     provider: 'google',
     display_name: 'Gemini 3.6 Flash',
@@ -402,41 +410,54 @@ const FALLBACK_MODELS = [
     output_price_per_million: 0,
   },
   {
-    id: 'google/gemini-2.5-flash',
+    id: 'google/gemini-3.5-flash-lite',
     provider: 'google',
-    display_name: 'Gemini 2.5 Flash',
+    display_name: 'Gemini 3.5 Flash-Lite',
     is_free: true,
     context_window: 1048576,
     capabilities: { vision: true, reasoning: false, streaming: true, tool_calling: true },
     category: 'general',
-    speed: 'fast',
+    speed: 'very_fast',
     quality: 'high',
     input_price_per_million: 0,
     output_price_per_million: 0,
   },
   {
-    id: 'google/gemini-2.5-pro',
+    id: 'google/gemini-3.1-flash-lite',
     provider: 'google',
-    display_name: 'Gemini 2.5 Pro',
-    is_free: false,
-    context_window: 1048576,
-    capabilities: { vision: true, reasoning: true, streaming: true, tool_calling: true },
-    category: 'reasoning',
-    speed: 'medium',
-    quality: 'very_high',
-    input_price_per_million: 1.25,
-    output_price_per_million: 10.0,
-  },
-  {
-    id: 'google/gemini-2.5-flash-lite',
-    provider: 'google',
-    display_name: 'Gemini 2.5 Flash-Lite',
+    display_name: 'Gemini 3.1 Flash-Lite',
     is_free: true,
     context_window: 1048576,
     capabilities: { vision: true, reasoning: false, streaming: true, tool_calling: true },
     category: 'general',
     speed: 'very_fast',
     quality: 'good',
+    input_price_per_million: 0,
+    output_price_per_million: 0,
+  },
+  {
+    id: 'google/gemma-4-31b-it',
+    provider: 'google',
+    display_name: 'Gemma 4 31B',
+    is_free: true,
+    context_window: 131072,
+    capabilities: { vision: true, reasoning: true, streaming: true, tool_calling: true },
+    category: 'reasoning',
+    speed: 'fast',
+    quality: 'very_high',
+    input_price_per_million: 0,
+    output_price_per_million: 0,
+  },
+  {
+    id: 'google/gemma-4-26b-a4b-it',
+    provider: 'google',
+    display_name: 'Gemma 4 26B',
+    is_free: true,
+    context_window: 131072,
+    capabilities: { vision: true, reasoning: false, streaming: true, tool_calling: true },
+    category: 'general',
+    speed: 'very_fast',
+    quality: 'high',
     input_price_per_million: 0,
     output_price_per_million: 0,
   },
@@ -466,33 +487,6 @@ const FALLBACK_MODELS = [
     input_price_per_million: 0,
     output_price_per_million: 0,
   },
-  {
-    id: 'openai/gpt-4o',
-    provider: 'openrouter',
-    display_name: 'GPT-4o',
-    is_free: false,
-    context_window: 128000,
-    capabilities: { vision: true, streaming: true, tool_calling: true },
-    category: 'general',
-    speed: 'fast',
-    quality: 'very_high',
-    input_price_per_million: 2.5,
-    output_price_per_million: 10.0,
-  },
-  {
-    id: 'anthropic/claude-sonnet-4',
-    provider: 'openrouter',
-    display_name: 'Claude Sonnet 4',
-    is_free: false,
-    context_window: 200000,
-    capabilities: { vision: true, reasoning: true, streaming: true, tool_calling: true },
-    category: 'reasoning',
-    speed: 'medium',
-    quality: 'very_high',
-    input_price_per_million: 3.0,
-    output_price_per_million: 15.0,
-  },
 ];
-
 
 export default ApiKeyModal;

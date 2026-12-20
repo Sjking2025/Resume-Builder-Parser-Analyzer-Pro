@@ -2,9 +2,10 @@ import React, { useState } from 'react'
 import useResumeStore from '../../store/useResumeStore'
 import { FaBriefcase, FaPlus, FaTrash } from 'react-icons/fa'
 import BulletTextarea from './BulletTextarea'
+import ItemReorderWrapper from './ItemReorderWrapper'
 
 const ExperienceForm = () => {
-  const { resume, addExperience, updateExperience, removeExperience } = useResumeStore()
+  const { resume, addExperience, updateExperience, removeExperience, reorderItem } = useResumeStore()
 
   const emptyExperience = {
     title: '',
@@ -38,9 +39,14 @@ const ExperienceForm = () => {
 
       {/* Existing Experience */}
       {resume.experience.map((exp, index) => (
-        <div key={index} className="bg-gray-50 rounded-lg p-4 mb-4 border border-gray-200">
+        <ItemReorderWrapper
+          key={index}
+          index={index}
+          total={resume.experience.length}
+          onMove={(src, dest) => reorderItem('experience', src, dest)}
+        >
           <div className="flex justify-between items-start mb-3">
-            <h4 className="font-semibold text-gray-900">{exp.title} at {exp.company}</h4>
+            <h4 className="font-semibold text-gray-900">{exp.title} {exp.company && `at ${exp.company}`}</h4>
             <button
               onClick={() => removeExperience(index)}
               className="text-red-500 hover:text-red-700 transition-colors"
@@ -111,7 +117,7 @@ const ExperienceForm = () => {
               className="input-field text-sm resize-none"
             />
           </div>
-        </div>
+        </ItemReorderWrapper>
       ))}
 
       {/* Add New Experience */}

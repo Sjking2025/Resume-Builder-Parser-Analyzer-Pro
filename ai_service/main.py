@@ -19,8 +19,8 @@ env_path = Path(__file__).parent / '.env'
 if env_path.exists():
     load_dotenv(dotenv_path=env_path)
 
-# Check for API key
-API_KEY = os.getenv("OPENROUTER_API_KEY") or os.getenv("GOOGLE_API_KEY")
+# Check for API key (Prioritize Google Gemini)
+API_KEY = os.getenv("GOOGLE_API_KEY") or os.getenv("OPENROUTER_API_KEY")
 
 
 class HealthResponse(BaseModel):

@@ -90,8 +90,14 @@ class ModelRegistry:
             print(f"[ModelRegistry] ERROR: Invalid JSON in model_registry.json: {e}")
 
     def get_model(self, model_id: str) -> Optional[ModelEntry]:
-        """Get a specific model by ID."""
-        return self._models.get(model_id)
+        """Get a specific model by ID, with or without 'google/' prefix."""
+        if model_id in self._models:
+            return self._models[model_id]
+        if not model_id.startswith("google/") and f"google/{model_id}" in self._models:
+            return self._models[f"google/{model_id}"]
+        if model_id.startswith("google/") and model_id[len("google/"):] in self._models:
+            return self._models[model_id[len("google/"):]]
+        return None
 
     def list_models(
         self,
