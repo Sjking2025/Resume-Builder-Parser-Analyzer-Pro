@@ -92,7 +92,7 @@ const getDefaultResume = () => ({
         croppedImage: null,
         crop: { x: 0, y: 0 },
         zoom: 1,
-        shape: 'circle',
+        shape: 'round',
         aspectRatio: 1, // 1 for circle/square, 3/4 for portrait
     },
 })

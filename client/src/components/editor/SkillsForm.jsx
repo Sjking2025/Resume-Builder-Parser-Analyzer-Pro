@@ -271,7 +271,7 @@ const SkillsForm = () => {
                 onChange={(e) => toggleCategorizedSkills(e.target.checked)}
                 className="rounded text-primary-600 focus:ring-primary-500"
               />
-              Use categorized skills <span className="text-xs text-gray-400">(ATS template)</span>
+              Use categorized skills <span className="text-xs text-gray-400">(All templates)</span>
             </label>
           </div>
           

@@ -76,7 +76,7 @@ const LivePreview = () => {
         <head>
           <meta charset="UTF-8">
           <title>${resume.personalInfo.fullName || 'Resume'} - Resume</title>
-          <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Georgia&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+          <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Lato:wght@300;400;700&family=Montserrat:wght@400;500;600;700;800&family=Outfit:wght@300;400;500;600;700&family=Roboto:wght@300;400;500;700&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
           <style>
             /* Reset and base styles */
             * {
@@ -94,6 +94,13 @@ const LivePreview = () => {
               -webkit-print-color-adjust: exact !important;
               print-color-adjust: exact !important;
             }
+
+            .resume-page h1, .resume-page h2, .resume-page h3,
+            .resume-page h4, .resume-page h5, .resume-page h6,
+            #resume-content h1, #resume-content h2, #resume-content h3,
+            #resume-content h4, #resume-content h5, #resume-content h6 {
+              font-family: inherit;
+            }
             
             /* Container for the resume */
             .resume-wrapper {
@@ -109,20 +116,13 @@ const LivePreview = () => {
               color-adjust: exact !important;
             }
             
-            /* Handle page breaks - never break inside these elements */
+            /* Handle page breaks - never break headings away from content or split entries */
             h1, h2, h3, h4, h5, h6 {
               page-break-after: avoid;
               break-after: avoid;
             }
             
-            /* Keep sections together */
-            .section, [style*="marginBottom"] {
-              page-break-inside: avoid;
-              break-inside: avoid;
-            }
-            
-            /* Keep experience/education entries together */
-            .entry, [style*="paddingLeft"] {
+            .entry, li {
               page-break-inside: avoid;
               break-inside: avoid;
             }
@@ -145,24 +145,15 @@ const LivePreview = () => {
                 margin: 0;
                 padding: 0;
               }
+
+              .resume-page, #resume-content {
+                box-shadow: none !important;
+              }
               
               /* Ensure gradients and backgrounds print */
               [style*="gradient"], [style*="background"] {
                 -webkit-print-color-adjust: exact !important;
                 print-color-adjust: exact !important;
-              }
-              
-              /* Keep list items with their content */
-              li {
-                page-break-inside: avoid;
-                break-inside: avoid;
-              }
-              
-              /* Keep section headers with content */
-              h2 {
-                page-break-after: avoid;
-                break-after: avoid;
-                margin-top: 0 !important;
               }
               
               /* Add some space between pages if needed */

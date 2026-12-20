@@ -43,6 +43,22 @@ h6 {
   font-family: var(--font-family-display);
 }
 
+/* Ensure resume templates control their own heading font families */
+.resume-page h1,
+.resume-page h2,
+.resume-page h3,
+.resume-page h4,
+.resume-page h5,
+.resume-page h6,
+#resume-content h1,
+#resume-content h2,
+#resume-content h3,
+#resume-content h4,
+#resume-content h5,
+#resume-content h6 {
+  font-family: inherit;
+}
+
 /* Custom component styles */
 .btn-primary {
   background: linear-gradient(to right, var(--color-primary-600), var(--color-primary-500));

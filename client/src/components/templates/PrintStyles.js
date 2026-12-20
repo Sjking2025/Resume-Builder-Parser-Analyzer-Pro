@@ -21,6 +21,7 @@ export const colors = {
     // Accent colors
     blue600: '#2563eb',
     blue500: '#3b82f6',
+    blue200: '#bfdbfe',
     blue100: '#dbeafe',
 
     navy800: '#1e3a5f',
@@ -83,12 +84,28 @@ export const borderStyles = {
     },
 }
 
+// Font size multiplier so templates keep exact native hierarchy while scaling cleanly
+export const getFontScale = (size) => {
+    const scales = {
+        small: 0.9,
+        medium: 1.0,
+        large: 1.14,
+    }
+    return scales[size] || scales.medium
+}
+
+// Scale a base pixel value proportionally to formatting.fontSize
+export const scaleFont = (px, size) => {
+    const scaled = Math.round(px * getFontScale(size) * 10) / 10
+    return `${scaled}px`
+}
+
 // Get font size based on formatting option
 export const getFontSize = (size) => {
     const sizes = {
-        small: { base: '11px', h1: '22px', h2: '14px', h3: '12px' },
-        medium: { base: '12px', h1: '26px', h2: '15px', h3: '13px' },
-        large: { base: '14px', h1: '30px', h2: '17px', h3: '15px' },
+        small: { base: '11px', body: '11px', subtitle: '10.5px', small: '10px', meta: '9.5px', h1: '22px', h2: '14px', h3: '12px' },
+        medium: { base: '12px', body: '12px', subtitle: '11.5px', small: '11px', meta: '10.5px', h1: '26px', h2: '15px', h3: '13px' },
+        large: { base: '14px', body: '14px', subtitle: '13px', small: '12.5px', meta: '11.5px', h1: '30px', h2: '17px', h3: '15px' },
     }
     return sizes[size] || sizes.medium
 }
@@ -96,11 +113,26 @@ export const getFontSize = (size) => {
 // Get line height based on formatting option
 export const getLineHeight = (spacing) => {
     const heights = {
-        compact: '1.3',
+        tight: '1.15',
+        compact: '1.25',
         normal: '1.5',
-        relaxed: '1.7',
+        relaxed: '1.75',
     }
     return heights[spacing] || heights.normal
+}
+
+// Get proportional vertical spacing tokens based on lineSpacing
+export const getSpacingScale = (spacing) => {
+    if (spacing === 'tight') {
+        return { factor: 0.65, headerPadding: '8px', headerMargin: '12px', sectionMargin: '11px', itemMargin: '6px', titleMargin: '4px', listGap: '1.5px' }
+    }
+    if (spacing === 'compact') {
+        return { factor: 0.8, headerPadding: '12px', headerMargin: '16px', sectionMargin: '14px', itemMargin: '8px', titleMargin: '6px', listGap: '2px' }
+    }
+    if (spacing === 'relaxed') {
+        return { factor: 1.25, headerPadding: '20px', headerMargin: '28px', sectionMargin: '24px', itemMargin: '15px', titleMargin: '10px', listGap: '5px' }
+    }
+    return { factor: 1.0, headerPadding: '16px', headerMargin: '22px', sectionMargin: '18px', itemMargin: '12px', titleMargin: '8px', listGap: '3px' }
 }
 
 // Get margin based on formatting option
@@ -112,6 +144,28 @@ export const getMargins = (margin) => {
     }
     return margins[margin] || margins.normal
 }
+
+// Strip leading bullet markers (-, •, *) without mojibake
+export const stripBulletPrefix = (line = '') => line.replace(/^\s*[-•*]\s*/, '')
+
+// Format contact/social links based on exportMode
+export const formatLinkLabel = (url, label, exportMode = 'digital') =>
+    exportMode === 'digital' ? url : label
+
+// Consistent photo border-radius supporting both 'round' (PhotoEditorModal) and legacy 'circle'
+export const getPhotoRadius = (shape, rectRadius = '8px') =>
+    (shape === 'round' || shape === 'circle') ? '50%' : rectRadius
+
+// Templates that actively apply formatting.colorScheme
+export const COLOR_SCHEME_TEMPLATES = [
+    'modern',
+    'blueaccent',
+    'boldheader',
+    'cleangrid',
+    'creative',
+    'modernsplit',
+    'sidebar',
+]
 
 // Base container style for all templates
 export const getContainerStyle = (formatting) => ({

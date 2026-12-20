@@ -1,12 +1,32 @@
 ﻿import React from 'react'
-import { renderSkillsList } from '../../utils/renderSkills'
+import { CV_SECTION_KEYS } from '../../store/useResumeStore'
+import {
+  hasVisibleSkills,
+  getAllSkillCategories,
+  renderCompactCategorized,
+  renderSkillCategory,
+} from '../../utils/renderSkills'
 import GenericSection from './GenericSection'
+import {
+  printStyles,
+  getLineHeight,
+  getSpacingScale,
+  getMargins,
+  scaleFont,
+  stripBulletPrefix,
+  formatLinkLabel,
+  getPhotoRadius,
+} from './PrintStyles'
 import { FaEnvelope, FaPhone, FaMapMarkerAlt, FaLinkedin, FaGithub, FaGlobe, FaBriefcase, FaGraduationCap, FaCode, FaTrophy } from 'react-icons/fa'
 
 const ModernTemplate = ({ resume, formatting }) => {
   const { personalInfo, education, skills, projects, experience, achievements } = resume
   const exportMode = formatting?.exportMode || 'digital'
-  
+  const sizeKey = formatting?.fontSize || 'medium'
+  const spacingKey = formatting?.lineSpacing || 'normal'
+  const skillsLayout = formatting?.skillsLayout || 'tags'
+  const sf = (px) => scaleFont(px, sizeKey)
+
   // Standard hex colors for PDF compatibility (html2canvas doesn't support oklch)
   const colorSchemes = {
     blue: {
@@ -40,35 +60,39 @@ const ModernTemplate = ({ resume, formatting }) => {
     white: '#ffffff',
   }
 
-  const scheme = colorSchemes[formatting.colorScheme] || colorSchemes.blue
-
-  const getFontSize = () => {
-    const sizes = {
-      small: '12px',
-      medium: '14px',
-      large: '16px',
-    }
-    return sizes[formatting.fontSize] || sizes.medium
-  }
-
-  const getLineHeight = () => {
-    const spacing = {
-      compact: '1.25',
-      normal: '1.5',
-      relaxed: '1.75',
-    }
-    return spacing[formatting.lineSpacing] || spacing.normal
-  }
+  const scheme = colorSchemes[formatting?.colorScheme] || colorSchemes.blue
+  const lineHeight = getLineHeight(spacingKey)
+  const spacing = getSpacingScale(spacingKey)
+  const bodyPadding = getMargins(formatting?.margins)
 
   const baseStyle = {
     fontFamily: "'Inter', 'Segoe UI', system-ui, sans-serif",
-    fontSize: getFontSize(),
-    lineHeight: getLineHeight(),
+    fontSize: sf(14),
+    lineHeight,
     color: colors.text,
   }
 
+  const genericTheme = {
+    accentColor: scheme.primary,
+    headingColor: scheme.primary,
+    borderColor: colors.border,
+    titleColor: colors.text,
+    textColor: colors.textSecondary,
+    badgeBg: colors.bgGray,
+    badgeColor: colors.textMuted,
+    sectionMargin: spacing.sectionMargin,
+    headingFontSize: sf(20),
+    itemTitleFontSize: sf(15),
+    bodyFontSize: sf(13),
+    metaFontSize: sf(12),
+    lineHeight,
+  }
+
+  const allSkillCategories = getAllSkillCategories(skills)
+
   return (
-    <div 
+    <div
+      className="resume-page"
       style={{
         ...baseStyle,
         backgroundColor: colors.white,
@@ -76,17 +100,18 @@ const ModernTemplate = ({ resume, formatting }) => {
         margin: '0 auto',
         boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)',
         overflow: 'hidden',
-      }} 
+        boxSizing: 'border-box',
+      }}
       id="resume-content"
     >
       {/* Header with gradient */}
-      <div style={{ background: scheme.gradient, color: colors.white, padding: '32px' }}>
+      <div style={{ background: scheme.gradient, color: colors.white, padding: `${spacing.headerMargin} ${bodyPadding}` }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
           <div style={{ flex: 1 }}>
-            <h1 style={{ fontSize: '32px', fontWeight: '700', marginBottom: '12px', margin: 0 }}>
+            <h1 style={{ fontSize: sf(32), fontWeight: '700', marginTop: 0, marginLeft: 0, marginRight: 0, marginBottom: spacing.titleMargin }}>
               {personalInfo.fullName || 'Your Name'}
             </h1>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px', opacity: '0.9' }}>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px', opacity: '0.9', fontSize: sf(13) }}>
               {personalInfo.email && (
                 <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
                   <FaEnvelope />
@@ -106,40 +131,40 @@ const ModernTemplate = ({ resume, formatting }) => {
                 </div>
               )}
             </div>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '16px', marginTop: '8px' }}>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '16px', marginTop: '8px', fontSize: sf(13) }}>
               {personalInfo.linkedin && (
                 <a href={personalInfo.linkedin} style={{ display: 'flex', alignItems: 'center', gap: '4px', color: colors.white, textDecoration: 'none' }}>
                   <FaLinkedin />
-                  <span>{exportMode === 'digital' ? personalInfo.linkedin : 'LinkedIn'}</span>
+                  <span>{formatLinkLabel(personalInfo.linkedin, 'LinkedIn', exportMode)}</span>
                 </a>
               )}
               {personalInfo.github && (
                 <a href={personalInfo.github} style={{ display: 'flex', alignItems: 'center', gap: '4px', color: colors.white, textDecoration: 'none' }}>
                   <FaGithub />
-                  <span>{exportMode === 'digital' ? personalInfo.github : 'GitHub'}</span>
+                  <span>{formatLinkLabel(personalInfo.github, 'GitHub', exportMode)}</span>
                 </a>
               )}
               {personalInfo.portfolio && (
                 <a href={personalInfo.portfolio} style={{ display: 'flex', alignItems: 'center', gap: '4px', color: colors.white, textDecoration: 'none' }}>
                   <FaGlobe />
-                  <span>{exportMode === 'digital' ? personalInfo.portfolio : 'Portfolio'}</span>
+                  <span>{formatLinkLabel(personalInfo.portfolio, 'Portfolio', exportMode)}</span>
                 </a>
               )}
             </div>
           </div>
-          
+
           {resume.photo?.enabled && resume.photo?.croppedImage && (
             <div style={{ marginLeft: '24px', flexShrink: 0 }}>
-              <img 
-                src={resume.photo.croppedImage} 
-                alt="Profile" 
-                style={{ 
-                  width: '100px', 
-                  height: '100px', 
+              <img
+                src={resume.photo.croppedImage}
+                alt="Profile"
+                style={{
+                  width: '100px',
+                  height: '100px',
                   objectFit: 'cover',
-                  borderRadius: resume.photo.shape === 'round' ? '50%' : '8px',
+                  borderRadius: getPhotoRadius(resume.photo.shape, '8px'),
                   border: '3px solid rgba(255, 255, 255, 0.3)',
-                  boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1)'
+                  boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1)',
                 }}
               />
             </div>
@@ -147,44 +172,44 @@ const ModernTemplate = ({ resume, formatting }) => {
         </div>
       </div>
 
-      <div style={{ padding: '32px' }}>
+      <div style={{ padding: bodyPadding }}>
         {/* Summary */}
         {personalInfo.summary && (
-          <div style={{ marginBottom: '24px' }}>
-            <div style={{ 
-              backgroundColor: scheme.primaryLight, 
-              borderRadius: '8px', 
-              padding: '16px', 
-              borderLeft: `4px solid ${scheme.primary}` 
+          <div className="section" style={{ marginBottom: spacing.sectionMargin, ...printStyles.section }}>
+            <div style={{
+              backgroundColor: scheme.primaryLight,
+              borderRadius: '8px',
+              padding: '16px',
+              borderLeft: `4px solid ${scheme.primary}`,
             }}>
-              <p style={{ color: colors.textSecondary, fontStyle: 'italic', margin: 0 }}>{personalInfo.summary}</p>
+              <p style={{ color: colors.textSecondary, fontStyle: 'italic', margin: 0, fontSize: sf(13.5) }}>{personalInfo.summary}</p>
             </div>
           </div>
         )}
 
         {/* Experience */}
         {experience.length > 0 && (
-          <div style={{ marginBottom: '24px' }}>
-            <h2 style={{ fontSize: '22px', fontWeight: '700', color: scheme.primary, marginBottom: '16px', display: 'flex', alignItems: 'center', gap: '8px' }}>
+          <div className="section" style={{ marginBottom: spacing.sectionMargin, ...printStyles.section }}>
+            <h2 style={{ fontSize: sf(22), fontWeight: '700', color: scheme.primary, marginTop: 0, marginBottom: spacing.titleMargin, display: 'flex', alignItems: 'center', gap: '8px', ...printStyles.header }}>
               <FaBriefcase />
               Experience
             </h2>
             {experience.map((exp, index) => (
-              <div key={index} style={{ marginBottom: '20px', paddingLeft: '16px', borderLeft: `2px solid ${colors.border}` }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '8px' }}>
+              <div key={index} className="entry" style={{ marginBottom: spacing.itemMargin, paddingLeft: '16px', borderLeft: `2px solid ${colors.border}`, ...printStyles.entry }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '12px', marginBottom: spacing.listGap }}>
                   <div>
-                    <h3 style={{ fontWeight: '700', color: colors.text, fontSize: '16px', margin: 0 }}>{exp.title}</h3>
-                    <div style={{ color: scheme.primary, fontWeight: '600' }}>{exp.company}</div>
-                    {exp.location && <div style={{ color: colors.textMuted, fontSize: '13px' }}>{exp.location}</div>}
+                    <h3 style={{ fontWeight: '700', color: colors.text, fontSize: sf(16), margin: 0 }}>{exp.title}</h3>
+                    <div style={{ color: scheme.primary, fontWeight: '600', fontSize: sf(14) }}>{exp.company}</div>
+                    {exp.location && <div style={{ color: colors.textMuted, fontSize: sf(13) }}>{exp.location}</div>}
                   </div>
-                  <div style={{ color: colors.textMuted, fontSize: '13px', backgroundColor: colors.bgGray, padding: '4px 12px', borderRadius: '16px' }}>
-                    {exp.startDate} - {exp.current ? 'Present' : exp.endDate}
+                  <div style={{ color: colors.textMuted, fontSize: sf(12.5), backgroundColor: colors.bgGray, padding: '4px 12px', borderRadius: '16px', flexShrink: 0 }}>
+                    {exp.startDate} – {exp.current ? 'Present' : exp.endDate}
                   </div>
                 </div>
                 {exp.description && (
-                  <ul style={{ paddingLeft: '20px', color: colors.textSecondary, margin: '8px 0 0 8px' }}>
+                  <ul style={{ paddingLeft: '20px', color: colors.textSecondary, margin: `${spacing.listGap} 0 0 8px`, fontSize: sf(13.5) }}>
                     {exp.description.split('\n').filter(Boolean).map((line, i) => (
-                      <li key={i} style={{ marginLeft: `${(line.match(/^\s*/)[0].length) * 8}px`, marginBottom: '4px' }}>{line.replace(/^\s*[-â€¢]\s*/, '')}</li>
+                      <li key={i} style={{ marginLeft: `${(line.match(/^\s*/)[0].length) * 8}px`, marginBottom: spacing.listGap }}>{stripBulletPrefix(line)}</li>
                     ))}
                   </ul>
                 )}
@@ -195,23 +220,23 @@ const ModernTemplate = ({ resume, formatting }) => {
 
         {/* Education */}
         {education.length > 0 && (
-          <div style={{ marginBottom: '24px' }}>
-            <h2 style={{ fontSize: '22px', fontWeight: '700', color: scheme.primary, marginBottom: '16px', display: 'flex', alignItems: 'center', gap: '8px' }}>
+          <div className="section" style={{ marginBottom: spacing.sectionMargin, ...printStyles.section }}>
+            <h2 style={{ fontSize: sf(22), fontWeight: '700', color: scheme.primary, marginTop: 0, marginBottom: spacing.titleMargin, display: 'flex', alignItems: 'center', gap: '8px', ...printStyles.header }}>
               <FaGraduationCap />
               Education
             </h2>
             {education.map((edu, index) => (
-              <div key={index} style={{ marginBottom: '16px', paddingLeft: '16px', borderLeft: `2px solid ${colors.border}` }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+              <div key={index} className="entry" style={{ marginBottom: spacing.itemMargin, paddingLeft: '16px', borderLeft: `2px solid ${colors.border}`, ...printStyles.entry }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '12px' }}>
                   <div>
-                    <h3 style={{ fontWeight: '700', color: colors.text, margin: 0, fontSize: '15px' }}>
+                    <h3 style={{ fontWeight: '700', color: colors.text, margin: 0, fontSize: sf(15) }}>
                       {edu.degree} {edu.field && `in ${edu.field}`}
                     </h3>
-                    <div style={{ color: scheme.primary, fontWeight: '600' }}>{edu.institution}</div>
-                    {edu.location && <div style={{ color: colors.textMuted, fontSize: '13px' }}>{edu.location}</div>}
-                    {edu.gpa && <div style={{ color: colors.textSecondary, fontSize: '13px' }}>GPA: {edu.gpa}</div>}
+                    <div style={{ color: scheme.primary, fontWeight: '600', fontSize: sf(14) }}>{edu.institution}</div>
+                    {edu.location && <div style={{ color: colors.textMuted, fontSize: sf(13) }}>{edu.location}</div>}
+                    {edu.gpa && <div style={{ color: colors.textSecondary, fontSize: sf(13) }}>GPA: {edu.gpa}</div>}
                   </div>
-                  <div style={{ color: colors.textMuted, fontSize: '13px', backgroundColor: colors.bgGray, padding: '4px 12px', borderRadius: '16px' }}>
+                  <div style={{ color: colors.textMuted, fontSize: sf(12.5), backgroundColor: colors.bgGray, padding: '4px 12px', borderRadius: '16px', flexShrink: 0 }}>
                     {edu.graduationDate}
                   </div>
                 </div>
@@ -222,30 +247,30 @@ const ModernTemplate = ({ resume, formatting }) => {
 
         {/* Projects */}
         {projects.length > 0 && (
-          <div style={{ marginBottom: '24px' }}>
-            <h2 style={{ fontSize: '22px', fontWeight: '700', color: scheme.primary, marginBottom: '16px', display: 'flex', alignItems: 'center', gap: '8px' }}>
+          <div className="section" style={{ marginBottom: spacing.sectionMargin, ...printStyles.section }}>
+            <h2 style={{ fontSize: sf(22), fontWeight: '700', color: scheme.primary, marginTop: 0, marginBottom: spacing.titleMargin, display: 'flex', alignItems: 'center', gap: '8px', ...printStyles.header }}>
               <FaCode />
               Projects
             </h2>
             {projects.map((proj, index) => (
-              <div key={index} style={{ marginBottom: '20px', paddingLeft: '16px', borderLeft: `2px solid ${colors.border}` }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '8px' }}>
+              <div key={index} className="entry" style={{ marginBottom: spacing.itemMargin, paddingLeft: '16px', borderLeft: `2px solid ${colors.border}`, ...printStyles.entry }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '12px', marginBottom: spacing.listGap }}>
                   <div>
-                    <h3 style={{ fontWeight: '700', color: colors.text, margin: 0, fontSize: '15px' }}>{proj.name}</h3>
+                    <h3 style={{ fontWeight: '700', color: colors.text, margin: 0, fontSize: sf(15) }}>{proj.name}</h3>
                     {proj.technologies && (
-                      <div style={{ color: colors.textMuted, fontStyle: 'italic', fontSize: '13px' }}>{proj.technologies}</div>
+                      <div style={{ color: colors.textMuted, fontStyle: 'italic', fontSize: sf(13) }}>{proj.technologies}</div>
                     )}
                   </div>
                   {proj.link && (
-                    <a href={proj.link} style={{ color: scheme.primary, textDecoration: 'none', fontSize: '13px', fontWeight: '600' }}>
-                      View â†’
+                    <a href={proj.link} style={{ color: scheme.primary, textDecoration: 'none', fontSize: sf(13), fontWeight: '600', flexShrink: 0 }}>
+                      {formatLinkLabel(proj.link, 'View →', exportMode)}
                     </a>
                   )}
                 </div>
                 {proj.description && (
-                  <ul style={{ paddingLeft: '20px', color: colors.textSecondary, margin: '8px 0 0 8px' }}>
+                  <ul style={{ paddingLeft: '20px', color: colors.textSecondary, margin: `${spacing.listGap} 0 0 8px`, fontSize: sf(13.5) }}>
                     {proj.description.split('\n').filter(Boolean).map((line, i) => (
-                      <li key={i} style={{ marginLeft: `${(line.match(/^\s*/)[0].length) * 8}px`, marginBottom: '4px' }}>{line.replace(/^\s*[-â€¢]\s*/, '')}</li>
+                      <li key={i} style={{ marginLeft: `${(line.match(/^\s*/)[0].length) * 8}px`, marginBottom: spacing.listGap }}>{stripBulletPrefix(line)}</li>
                     ))}
                   </ul>
                 )}
@@ -255,69 +280,49 @@ const ModernTemplate = ({ resume, formatting }) => {
         )}
 
         {/* Skills */}
-        {(skills.technical.length > 0 || (skills.includeSoftSkills !== false && skills.soft.length > 0) || skills.languages.length > 0) && (
-          <div style={{ marginBottom: '24px' }}>
-            <h2 style={{ fontSize: '22px', fontWeight: '700', color: scheme.primary, marginBottom: '16px' }}>Skills</h2>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-              {skills.technical.length > 0 && (
-                <div>
-                  <span style={{ fontWeight: '600', color: colors.text }}>Technical: </span>
-                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginTop: '4px' }}>
-                    {skills.technical.map((skill, index) => (
-                      <span key={index} style={{ 
-                        backgroundColor: scheme.primaryLight, 
-                        color: scheme.primary, 
-                        padding: '4px 12px', 
-                        borderRadius: '16px', 
-                        fontSize: '13px', 
-                        fontWeight: '500' 
-                      }}>
-                        {skill}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-              )}
-              {(skills.includeSoftSkills !== false && skills.soft.length > 0) && (
-                <div>
-                  <span style={{ fontWeight: '600', color: colors.text }}>Soft Skills: </span>
-                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginTop: '4px' }}>
-                    {skills.soft.map((skill, index) => (
-                      <span key={index} style={{ 
-                        backgroundColor: colors.bgGray, 
-                        color: colors.textSecondary, 
-                        padding: '4px 12px', 
-                        borderRadius: '16px', 
-                        fontSize: '13px', 
-                        fontWeight: '500' 
-                      }}>
-                        {skill}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-              )}
-              {skills.languages.length > 0 && (
-                <div>
-                  <span style={{ fontWeight: '600', color: colors.text }}>Languages: </span>
-                  <span style={{ color: colors.textSecondary }}>{renderSkillsList(skills.languages, formatting?.skillsLayout)}</span>
-                </div>
-              )}
-            </div>
+        {hasVisibleSkills(skills) && (
+          <div className="section" style={{ marginBottom: spacing.sectionMargin, ...printStyles.section }}>
+            <h2 style={{ fontSize: sf(22), fontWeight: '700', color: scheme.primary, marginTop: 0, marginBottom: spacing.titleMargin, ...printStyles.header }}>Skills</h2>
+            {skillsLayout === 'compact-categorized' ? (
+              <div style={{ fontSize: sf(13.5), lineHeight }}>
+                {renderCompactCategorized(allSkillCategories, {
+                  columns: 2,
+                  labelStyle: { fontWeight: '600', color: colors.text },
+                  textStyle: { color: colors.textSecondary },
+                  rowGap: spacing.listGap,
+                })}
+              </div>
+            ) : (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: spacing.titleMargin, fontSize: sf(13.5) }}>
+                {allSkillCategories.map((cat) => (
+                  <React.Fragment key={cat.key}>
+                    {renderSkillCategory(cat.name, cat.skills, skillsLayout, {
+                      labelStyle: { fontWeight: '600', color: colors.text },
+                      textStyle: { color: colors.textSecondary },
+                      tagStyle: cat.type === 'technical'
+                        ? { backgroundColor: scheme.primaryLight, color: scheme.primary, padding: '4px 12px', borderRadius: '16px', fontSize: sf(12.5) }
+                        : cat.type === 'soft'
+                          ? { backgroundColor: colors.bgGray, color: colors.textSecondary, padding: '4px 12px', borderRadius: '16px', fontSize: sf(12.5) }
+                          : { backgroundColor: colors.bgGray, color: colors.textSecondary, padding: '4px 12px', borderRadius: '16px', fontSize: sf(12.5) },
+                    })}
+                  </React.Fragment>
+                ))}
+              </div>
+            )}
           </div>
         )}
 
         {/* Achievements */}
         {achievements.length > 0 && (
-          <div style={{ marginBottom: '24px' }}>
-            <h2 style={{ fontSize: '22px', fontWeight: '700', color: scheme.primary, marginBottom: '16px', display: 'flex', alignItems: 'center', gap: '8px' }}>
+          <div className="section" style={{ marginBottom: spacing.sectionMargin, ...printStyles.section }}>
+            <h2 style={{ fontSize: sf(22), fontWeight: '700', color: scheme.primary, marginTop: 0, marginBottom: spacing.titleMargin, display: 'flex', alignItems: 'center', gap: '8px', ...printStyles.header }}>
               <FaTrophy />
               Achievements & Certifications
             </h2>
-            <ul style={{ listStyle: 'none', padding: 0, margin: 0 }}>
+            <ul style={{ listStyle: 'none', padding: 0, margin: 0, fontSize: sf(13.5) }}>
               {achievements.map((achievement, index) => (
-                <li key={index} style={{ display: 'flex', alignItems: 'flex-start', gap: '8px', marginBottom: '8px' }}>
-                  <span style={{ color: scheme.primary, marginTop: '2px' }}>âœ“</span>
+                <li key={index} style={{ display: 'flex', alignItems: 'flex-start', gap: '8px', marginBottom: spacing.listGap }}>
+                  <span style={{ color: scheme.primary, marginTop: '2px' }}>✓</span>
                   <span style={{ color: colors.textSecondary }}>
                     {achievement.title} {achievement.date && <span style={{ color: colors.textLight }}>({achievement.date})</span>}
                   </span>
@@ -326,24 +331,19 @@ const ModernTemplate = ({ resume, formatting }) => {
             </ul>
           </div>
         )}
+
+        {/* CV Sections */}
+        {resume.documentType === 'cv' && CV_SECTION_KEYS.map(key => (
+          <GenericSection key={key} title={key} items={resume[key]} theme={genericTheme} />
+        ))}
+
+        {/* Custom Sections */}
+        {resume.customSections && resume.customSections.map((section, idx) => (
+          <GenericSection key={idx} title={section.title} items={section.items} theme={genericTheme} />
+        ))}
       </div>
-
-      {/* CV Sections */}
-      {resume.documentType === 'cv' && [
-        "publications", "research", "certifications", "awards", "patents",
-        "conferences", "workshops", "internships", "leadership", "volunteer",
-        "interests", "references"
-      ].map(key => (
-        <GenericSection key={key} title={key} items={resume[key]} />
-      ))}
-
-      {/* Custom Sections */}
-      {resume.customSections && resume.customSections.map((section, idx) => (
-        <GenericSection key={idx} title={section.title} items={section.items} />
-      ))}
     </div>
   )
 }
 
 export default ModernTemplate
-

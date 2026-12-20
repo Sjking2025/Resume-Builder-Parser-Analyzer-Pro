@@ -13,6 +13,7 @@ import ResumeImportModal from '../components/import/ResumeImportModal'
 import { FaPalette, FaHome, FaFileUpload, FaExchangeAlt } from 'react-icons/fa'
 import { useNavigate } from 'react-router-dom'
 import { CV_SECTION_LABELS, CV_SECTION_KEYS } from '../store/useResumeStore'
+import { COLOR_SCHEME_TEMPLATES } from '../components/templates/PrintStyles'
 
 const EditorPage = () => {
   const { setTemplate, resume, formatting, updateFormatting, isDirty, loadResume } = useResumeStore()
@@ -81,21 +82,7 @@ const EditorPage = () => {
 
   const sections = [...baseSections, ...cvSections, ...customSectionTab]
 
-  // All 12 templates (2 original + 10 new)
-  const templates = [
-    { id: 'ats', name: 'ATS Friendly', category: 'Standard', supportsPhoto: false },
-    { id: 'modern', name: 'Modern', category: 'Standard', supportsPhoto: true },
-    { id: 'classic', name: 'Classic', category: 'Traditional', supportsPhoto: false },
-    { id: 'executive', name: 'Executive', category: 'Professional', supportsPhoto: true },
-    { id: 'minimal', name: 'Minimal', category: 'Clean', supportsPhoto: false },
-    { id: 'compact', name: 'Compact', category: 'Dense', supportsPhoto: false },
-    { id: 'creative', name: 'Creative', category: 'Modern', supportsPhoto: true },
-    { id: 'corporate', name: 'Corporate', category: 'Professional', supportsPhoto: true },
-    { id: 'academic', name: 'Academic', category: 'Education', supportsPhoto: false },
-    { id: 'technical', name: 'Technical', category: 'Tech', supportsPhoto: false },
-    { id: 'elegant', name: 'Elegant', category: 'Premium', supportsPhoto: true },
-    { id: 'professional', name: 'Professional', category: 'Universal', supportsPhoto: true },
-  ]
+  const supportsColorScheme = COLOR_SCHEME_TEMPLATES.includes(resume.templateId)
 
   const ActiveComponent = sections.find(s => s.id === activeSection)?.component
 
@@ -103,131 +90,184 @@ const EditorPage = () => {
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50">
       {/* Header */}
       <header className="bg-white shadow-md sticky top-0 z-40">
-        <div className="max-w-screen-2xl mx-auto px-6 py-3">
-          <div className="flex justify-between items-center">
+        <div className="max-w-screen-2xl mx-auto px-6 py-3 space-y-2.5">
+          {/* Top Bar: Navigation & Actions */}
+          <div className="flex flex-wrap justify-between items-center gap-3">
             <div className="flex items-center gap-4">
               <button
                 onClick={() => navigate('/')}
-                className="text-gray-600 hover:text-primary-600 transition-colors flex items-center gap-2"
+                className="text-gray-600 hover:text-primary-600 transition-colors flex items-center gap-2 shrink-0"
               >
                 <FaHome /> Home
               </button>
-              <h1 className="text-2xl font-bold bg-gradient-to-r from-primary-600 to-primary-500 bg-clip-text text-transparent">
+              <h1 className="text-2xl font-bold bg-gradient-to-r from-primary-600 to-primary-500 bg-clip-text text-transparent shrink-0">
                 Resume Builder
               </h1>
               {isDirty && (
-                <span className="text-xs bg-yellow-100 text-yellow-700 px-2 py-1 rounded-full">
+                <span className="text-xs bg-yellow-100 text-yellow-700 px-2 py-1 rounded-full shrink-0">
                   Unsaved Changes
                 </span>
               )}
+            </div>
+
+            <div className="flex items-center gap-2.5">
               {resume.documentType === 'cv' && (
                 <button
                   onClick={() => navigate('/convert')}
-                  className="flex items-center gap-2 px-3 py-1.5 bg-purple-50 text-purple-700 border border-purple-200 rounded-lg hover:bg-purple-100 transition-colors text-sm font-medium"
+                  className="flex items-center gap-2 px-3 py-1.5 bg-purple-50 text-purple-700 border border-purple-200 rounded-lg hover:bg-purple-100 transition-colors text-sm font-medium shrink-0"
                 >
                   <FaExchangeAlt /> Convert to Resume
                 </button>
               )}
               <button
                 onClick={() => setShowImportModal(true)}
-                className="flex items-center gap-2 px-3 py-1.5 bg-green-50 text-green-700 border border-green-200 rounded-lg hover:bg-green-100 transition-colors text-sm font-medium"
+                className="flex items-center gap-2 px-3 py-1.5 bg-green-50 text-green-700 border border-green-200 rounded-lg hover:bg-green-100 transition-colors text-sm font-medium shrink-0"
               >
                 <FaFileUpload /> {resume.documentType === 'cv' ? 'Import Document' : 'Import Resume'}
               </button>
             </div>
+          </div>
 
-            <div className="flex items-center gap-3">
-              {/* Template Selector */}
-              <div className="flex items-center gap-2">
-                <FaPalette className="text-gray-600" />
-                <select
-                  value={resume.templateId}
-                  onChange={(e) => setTemplate(e.target.value)}
-                  className="input-field text-sm py-1.5 min-w-[180px]"
-                >
-                  <optgroup label="Standard">
-                    <option value="ats">ATS Friendly</option>
-                    <option value="modern">Modern</option>
-                  </optgroup>
-                  <optgroup label="Traditional">
-                    <option value="classic">Classic (Serif)</option>
-                    <option value="elegant">Elegant</option>
-                  </optgroup>
-                  <optgroup label="Professional">
-                    <option value="executive">Executive</option>
-                    <option value="corporate">Corporate</option>
-                    <option value="professional">Professional</option>
-                  </optgroup>
-                  <optgroup label="Modern">
-                    <option value="minimal">Minimal</option>
-                    <option value="creative">Creative</option>
-                  </optgroup>
-                  <optgroup label="Specialized">
-                    <option value="technical">Technical</option>
-                    <option value="academic">Academic</option>
-                    <option value="compact">Compact</option>
-                  </optgroup>
-                  <optgroup label="Sidebar Layouts">
-                    <option value="sidebar">Sidebar (Split)</option>
-                    <option value="twocolumn">Two Column</option>
-                    <option value="modernsplit">Modern Split</option>
-                    <option value="boldheader">Bold Header</option>
-                    <option value="cleangrid">Clean Grid (2:1)</option>
-                    <option value="blueaccent">Blue Accent</option>
-                  </optgroup>
-                </select>
-              </div>
-
-              {/* Font Size */}
+          {/* Template Customization Bar — horizontally aligned */}
+          <div className="flex flex-nowrap items-center gap-3 pt-2 border-t border-gray-100 overflow-x-auto">
+            {/* Template Selector */}
+            <div className="flex items-center gap-1.5 shrink-0">
+              <FaPalette className="text-gray-500 shrink-0" />
+              <label htmlFor="tpl-select" className="text-xs font-medium text-gray-500 whitespace-nowrap">Template</label>
               <select
+                id="tpl-select"
+                value={resume.templateId}
+                onChange={(e) => setTemplate(e.target.value)}
+                className="w-auto rounded-lg border border-gray-300 bg-white px-2.5 py-1.5 text-sm text-gray-800 outline-none transition-all focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20"
+              >
+                <optgroup label="Standard">
+                  <option value="ats">ATS Friendly</option>
+                  <option value="modern">Modern</option>
+                </optgroup>
+                <optgroup label="Traditional">
+                  <option value="classic">Classic (Serif)</option>
+                  <option value="elegant">Elegant</option>
+                </optgroup>
+                <optgroup label="Professional">
+                  <option value="executive">Executive</option>
+                  <option value="corporate">Corporate</option>
+                  <option value="professional">Professional</option>
+                </optgroup>
+                <optgroup label="Modern">
+                  <option value="minimal">Minimal</option>
+                  <option value="creative">Creative</option>
+                </optgroup>
+                <optgroup label="Specialized">
+                  <option value="technical">Technical</option>
+                  <option value="academic">Academic</option>
+                  <option value="compact">Compact</option>
+                </optgroup>
+                <optgroup label="Sidebar Layouts">
+                  <option value="sidebar">Sidebar (Split)</option>
+                  <option value="twocolumn">Two Column</option>
+                  <option value="modernsplit">Modern Split</option>
+                  <option value="boldheader">Bold Header</option>
+                  <option value="cleangrid">Clean Grid (2:1)</option>
+                  <option value="blueaccent">Blue Accent</option>
+                </optgroup>
+              </select>
+            </div>
+
+            <div className="h-5 w-px bg-gray-200 shrink-0" />
+
+            {/* Font Size */}
+            <div className="flex items-center gap-1.5 shrink-0">
+              <label htmlFor="font-size-select" className="text-xs font-medium text-gray-500 whitespace-nowrap">Size</label>
+              <select
+                id="font-size-select"
                 value={formatting.fontSize}
                 onChange={(e) => updateFormatting({ fontSize: e.target.value })}
-                className="input-field text-sm py-1.5"
+                className="w-auto rounded-lg border border-gray-300 bg-white px-2.5 py-1.5 text-sm text-gray-800 outline-none transition-all focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20"
+                title="Font Size"
               >
                 <option value="small">Small</option>
                 <option value="medium">Medium</option>
                 <option value="large">Large</option>
               </select>
+            </div>
 
-              {/* Line Spacing */}
+            {/* Line Spacing */}
+            <div className="flex items-center gap-1.5 shrink-0">
+              <label htmlFor="spacing-select" className="text-xs font-medium text-gray-500 whitespace-nowrap">Spacing</label>
               <select
+                id="spacing-select"
                 value={formatting.lineSpacing}
                 onChange={(e) => updateFormatting({ lineSpacing: e.target.value })}
-                className="input-field text-sm py-1.5"
+                className="w-auto rounded-lg border border-gray-300 bg-white px-2.5 py-1.5 text-sm text-gray-800 outline-none transition-all focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20"
+                title="Line & Section Spacing"
               >
                 <option value="tight">Tight</option>
                 <option value="compact">Compact</option>
                 <option value="normal">Normal</option>
                 <option value="relaxed">Relaxed</option>
               </select>
+            </div>
 
-              {/* Color Scheme (for templates that support it) */}
+            {/* Margins */}
+            <div className="flex items-center gap-1.5 shrink-0">
+              <label htmlFor="margins-select" className="text-xs font-medium text-gray-500 whitespace-nowrap">Margins</label>
               <select
+                id="margins-select"
+                value={formatting.margins || 'normal'}
+                onChange={(e) => updateFormatting({ margins: e.target.value })}
+                className="w-auto rounded-lg border border-gray-300 bg-white px-2.5 py-1.5 text-sm text-gray-800 outline-none transition-all focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20"
+                title="Page Margins"
+              >
+                <option value="narrow">Narrow</option>
+                <option value="normal">Normal</option>
+                <option value="wide">Wide</option>
+              </select>
+            </div>
+
+            {/* Color Scheme (for templates that support it) */}
+            <div className="flex items-center gap-1.5 shrink-0">
+              <label htmlFor="color-select" className="text-xs font-medium text-gray-500 whitespace-nowrap">Color</label>
+              <select
+                id="color-select"
                 value={formatting.colorScheme}
                 onChange={(e) => updateFormatting({ colorScheme: e.target.value })}
-                className="input-field text-sm py-1.5"
+                disabled={!supportsColorScheme}
+                className={`w-auto rounded-lg border border-gray-300 bg-white px-2.5 py-1.5 text-sm text-gray-800 outline-none transition-all focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 ${!supportsColorScheme ? 'opacity-50 cursor-not-allowed bg-gray-50' : ''}`}
+                title={
+                  supportsColorScheme
+                    ? 'Accent Color Scheme'
+                    : 'Fixed palette on this template. Supported on: Modern, Blue Accent, Bold Header, Clean Grid, Creative, Modern Split, Sidebar'
+                }
               >
                 <option value="blue">Blue</option>
                 <option value="purple">Purple</option>
                 <option value="green">Green</option>
               </select>
-              
-              {/* Export Mode */}
+            </div>
+
+            {/* Export Mode */}
+            <div className="flex items-center gap-1.5 shrink-0">
+              <label htmlFor="export-mode-select" className="text-xs font-medium text-gray-500 whitespace-nowrap">Mode</label>
               <select
+                id="export-mode-select"
                 value={formatting.exportMode || 'digital'}
                 onChange={(e) => updateFormatting({ exportMode: e.target.value })}
-                className="input-field text-sm py-1.5"
+                className="w-auto rounded-lg border border-gray-300 bg-white px-2.5 py-1.5 text-sm text-gray-800 outline-none transition-all focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20"
                 title="Digital: Shows URLs for AI analysis | Print: Shows labels only"
               >
                 <option value="digital">Digital/ATS</option>
                 <option value="print">Print Copy</option>
               </select>
+            </div>
 
-              {/* Skills Layout */}
+            {/* Skills Layout */}
+            <div className="flex items-center gap-1.5 shrink-0">
+              <label htmlFor="skills-layout-select" className="text-xs font-medium text-gray-500 whitespace-nowrap">Skills</label>
               <select
+                id="skills-layout-select"
                 value={formatting.skillsLayout || 'tags'}
                 onChange={(e) => updateFormatting({ skillsLayout: e.target.value })}
-                className="input-field text-sm py-1.5"
+                className="w-auto rounded-lg border border-gray-300 bg-white px-2.5 py-1.5 text-sm text-gray-800 outline-none transition-all focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20"
                 title="Format of the skills section"
               >
                 <option value="tags">Pill Tags</option>
@@ -242,7 +282,7 @@ const EditorPage = () => {
 
       {/* Main Content */}
       <div className="max-w-screen-2xl mx-auto p-6">
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 h-[calc(100vh-120px)]">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 h-[calc(100vh-160px)] min-h-[540px]">
           {/* Left Panel - Editor */}
           <div className="flex flex-col h-full">
             {/* Section Tabs */}

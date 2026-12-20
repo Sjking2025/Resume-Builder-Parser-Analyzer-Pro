@@ -1,42 +1,81 @@
 ﻿import React from 'react'
+import { CV_SECTION_LABELS } from '../../store/useResumeStore'
+import { printStyles } from './PrintStyles'
 
-const GenericSection = ({ title, items }) => {
+const GenericSection = ({ title, items, theme = {} }) => {
   if (!items || items.length === 0) return null
 
+  const {
+    accentColor = '#2563eb',
+    headingColor,
+    borderColor = '#e5e7eb',
+    titleColor = '#111827',
+    textColor = '#374151',
+    mutedColor = '#6b7280',
+    badgeBg = '#dbeafe',
+    badgeColor = '#6b7280',
+    showDatePill = true,
+    sectionMargin = '18px',
+    headingFontSize = '14px',
+    itemTitleFontSize = '13px',
+    bodyFontSize = '12px',
+    metaFontSize = '11px',
+    lineHeight = 'inherit',
+    letterSpacing = '0.5px',
+    borderBottomWidth = '1px',
+    containerStyle = {},
+  } = theme
+
+  const displayTitle = CV_SECTION_LABELS[title] || title
+
   return (
-    <div style={{ marginBottom: '18px' }}>
+    <div className="section" style={{ marginBottom: sectionMargin, ...printStyles.section, ...containerStyle }}>
       <h2 style={{
-        fontSize: '14px',
+        fontSize: headingFontSize,
         fontWeight: '700',
-        color: '#2563eb', // blue accent
+        color: headingColor || accentColor,
         textTransform: 'uppercase',
-        letterSpacing: '0.5px',
+        letterSpacing,
+        marginTop: 0,
         marginBottom: '10px',
         paddingBottom: '4px',
-        borderBottom: '1px solid #e5e7eb'
+        borderBottom: `${borderBottomWidth} solid ${borderColor}`,
+        ...printStyles.header,
       }}>
-        {title}
+        {displayTitle}
       </h2>
       <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
         {items.map((item, index) => (
-          <div key={index}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: '2px' }}>
-              <h3 style={{ fontSize: '13px', fontWeight: '700', color: '#111827', margin: 0 }}>
+          <div key={index} className="entry" style={printStyles.entry}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: '8px', marginBottom: '2px' }}>
+              <h3 style={{ fontSize: itemTitleFontSize, fontWeight: '700', color: titleColor, margin: 0 }}>
                 {item.title || item.name}
               </h3>
               {item.date && (
-                <span style={{ fontSize: '11px', fontWeight: '500', color: '#6b7280', backgroundColor: '#dbeafe', padding: '2px 8px', borderRadius: '4px' }}>
+                <span style={showDatePill ? {
+                  fontSize: metaFontSize,
+                  fontWeight: '500',
+                  color: badgeColor,
+                  backgroundColor: badgeBg,
+                  padding: '2px 8px',
+                  borderRadius: '4px',
+                  flexShrink: 0,
+                } : {
+                  fontSize: metaFontSize,
+                  color: mutedColor,
+                  flexShrink: 0,
+                }}>
                   {item.date}
                 </span>
               )}
             </div>
             {item.description && (
-              <p style={{ fontSize: '12px', color: '#374151', lineHeight: '1.5', whiteSpace: 'pre-wrap', margin: '4px 0 0 0' }}>
+              <p style={{ fontSize: bodyFontSize, color: textColor, lineHeight, whiteSpace: 'pre-wrap', margin: '4px 0 0 0' }}>
                 {item.description}
               </p>
             )}
             {item.url && (
-              <a href={item.url} target="_blank" rel="noreferrer" style={{ fontSize: '11px', color: '#2563eb', textDecoration: 'none' }}>
+              <a href={item.url} target="_blank" rel="noreferrer" style={{ fontSize: metaFontSize, color: accentColor, textDecoration: 'none' }}>
                 {item.url}
               </a>
             )}

@@ -1,48 +1,73 @@
 ﻿import React from 'react'
-import { renderSkillsList } from '../../utils/renderSkills'
+import { CV_SECTION_KEYS } from '../../store/useResumeStore'
+import {
+  hasVisibleSkills,
+  getAllSkillCategories,
+  renderCompactCategorized,
+  renderSkillCategory,
+} from '../../utils/renderSkills'
 import GenericSection from './GenericSection'
-import { colors, fonts, printStyles, getFontSize, getLineHeight } from './PrintStyles'
+import {
+  colors,
+  fonts,
+  printStyles,
+  getLineHeight,
+  getSpacingScale,
+  scaleFont,
+  stripBulletPrefix,
+  formatLinkLabel,
+} from './PrintStyles'
 
 const CompactTemplate = ({ resume, formatting }) => {
   const { personalInfo, education, skills, projects, experience, achievements } = resume
   const exportMode = formatting?.exportMode || 'digital'
-  
-  const fontSize = getFontSize('small') // Always use small font for compact
-  const lineHeight = '1.35'
+  const sizeKey = formatting?.fontSize || 'medium'
+  const spacingKey = formatting?.lineSpacing || 'compact'
+  const skillsLayout = formatting?.skillsLayout || 'tags'
+  const sf = (px) => scaleFont(px, sizeKey)
+
+  const lineHeight = getLineHeight(spacingKey)
+  const spacing = getSpacingScale(spacingKey)
+  const marginMap = { narrow: '16px 20px', normal: '24px 28px', wide: '32px 36px' }
+  const padding = marginMap[formatting?.margins] || marginMap.normal
 
   const styles = {
     container: {
       fontFamily: fonts.sansSerif,
-      fontSize: '11px',
+      fontSize: sf(11),
       lineHeight,
       color: colors.gray900,
       backgroundColor: colors.white,
       maxWidth: '210mm',
       margin: '0 auto',
-      padding: '24px 28px',
+      padding,
+      boxSizing: 'border-box',
     },
     header: {
       display: 'flex',
       justifyContent: 'space-between',
       alignItems: 'flex-start',
+      gap: '16px',
       borderBottom: `1px solid ${colors.gray300}`,
-      paddingBottom: '10px',
-      marginBottom: '12px',
+      paddingBottom: spacing.headerPadding,
+      marginBottom: spacing.headerMargin,
     },
     nameSection: {
       flex: '1',
     },
     name: {
-      fontSize: '20px',
+      fontSize: sf(20),
       fontWeight: '700',
       color: colors.gray900,
+      marginTop: 0,
       marginBottom: '2px',
     },
     contactSection: {
       textAlign: 'right',
-      fontSize: '10px',
+      fontSize: sf(10),
       color: colors.gray600,
-      lineHeight: '1.5',
+      lineHeight,
+      flexShrink: 0,
     },
     twoColumn: {
       display: 'flex',
@@ -50,60 +75,65 @@ const CompactTemplate = ({ resume, formatting }) => {
     },
     mainColumn: {
       flex: '2',
+      minWidth: 0,
     },
     sideColumn: {
       flex: '1',
+      minWidth: 0,
     },
     section: {
-      marginBottom: '10px',
+      marginBottom: spacing.sectionMargin,
       ...printStyles.section,
     },
     sectionTitle: {
-      fontSize: '11px',
+      fontSize: sf(11),
       fontWeight: '700',
       color: colors.gray800,
       textTransform: 'uppercase',
       letterSpacing: '0.5px',
       borderBottom: `1px solid ${colors.gray200}`,
       paddingBottom: '2px',
-      marginBottom: '6px',
+      marginTop: 0,
+      marginBottom: spacing.titleMargin,
       ...printStyles.header,
     },
     entry: {
-      marginBottom: '8px',
+      marginBottom: spacing.itemMargin,
       ...printStyles.entry,
     },
     entryHeader: {
       display: 'flex',
       justifyContent: 'space-between',
       alignItems: 'baseline',
+      gap: '8px',
     },
     entryTitle: {
       fontWeight: '600',
-      fontSize: '11px',
+      fontSize: sf(11),
       color: colors.gray900,
     },
     entrySubtitle: {
       color: colors.gray600,
-      fontSize: '10px',
+      fontSize: sf(10),
     },
     entryDate: {
       color: colors.gray500,
-      fontSize: '10px',
+      fontSize: sf(10),
+      flexShrink: 0,
     },
     list: {
       paddingLeft: '12px',
-      margin: '2px 0 0 0',
-      fontSize: '10px',
+      margin: `${spacing.listGap} 0 0 0`,
+      fontSize: sf(10),
       color: colors.gray700,
     },
     listItem: {
-      marginBottom: '1px',
+      marginBottom: spacing.listGap,
     },
     skillsCompact: {
-      fontSize: '10px',
+      fontSize: sf(10),
       color: colors.gray700,
-      marginBottom: '4px',
+      marginBottom: spacing.listGap,
     },
     link: {
       color: colors.gray600,
@@ -111,11 +141,34 @@ const CompactTemplate = ({ resume, formatting }) => {
     },
     summaryText: {
       margin: 0,
-      fontSize: '10px',
+      fontSize: sf(10),
       color: colors.gray700,
-      lineHeight: '1.4',
+      lineHeight,
     },
   }
+
+  const genericTheme = {
+    accentColor: colors.gray700,
+    headingColor: colors.gray800,
+    borderColor: colors.gray200,
+    titleColor: colors.gray900,
+    textColor: colors.gray700,
+    mutedColor: colors.gray500,
+    showDatePill: false,
+    sectionMargin: spacing.sectionMargin,
+    headingFontSize: sf(11),
+    itemTitleFontSize: sf(11),
+    bodyFontSize: sf(10),
+    metaFontSize: sf(9.5),
+    lineHeight,
+    letterSpacing: '0.5px',
+  }
+
+  const allSkillCategories = getAllSkillCategories(skills, {
+    technicalLabel: 'Tech',
+    softLabel: 'Soft',
+    languagesLabel: 'Lang',
+  })
 
   return (
     <div style={styles.container} className="resume-page">
@@ -131,9 +184,10 @@ const CompactTemplate = ({ resume, formatting }) => {
           {personalInfo.email && <div>{personalInfo.email}</div>}
           {personalInfo.phone && <div>{personalInfo.phone}</div>}
           {personalInfo.location && <div>{personalInfo.location}</div>}
-          <div style={{ display: 'flex', gap: '8px', justifyContent: 'flex-end', marginTop: '4px' }}>
-            {personalInfo.linkedin && <a href={personalInfo.linkedin} style={styles.link}>{exportMode === 'digital' ? personalInfo.linkedin : 'LinkedIn'}</a>}
-            {personalInfo.github && <a href={personalInfo.github} style={styles.link}>{exportMode === 'digital' ? personalInfo.github : 'GitHub'}</a>}
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', justifyContent: 'flex-end', marginTop: '4px' }}>
+            {personalInfo.linkedin && <a href={personalInfo.linkedin} style={styles.link}>{formatLinkLabel(personalInfo.linkedin, 'LinkedIn', exportMode)}</a>}
+            {personalInfo.github && <a href={personalInfo.github} style={styles.link}>{formatLinkLabel(personalInfo.github, 'GitHub', exportMode)}</a>}
+            {personalInfo.portfolio && <a href={personalInfo.portfolio} style={styles.link}>{formatLinkLabel(personalInfo.portfolio, 'Portfolio', exportMode)}</a>}
           </div>
         </div>
       </div>
@@ -144,21 +198,21 @@ const CompactTemplate = ({ resume, formatting }) => {
         <div style={styles.mainColumn}>
           {/* Experience */}
           {experience.length > 0 && (
-            <div style={styles.section}>
+            <div className="section" style={styles.section}>
               <h2 style={styles.sectionTitle}>Experience</h2>
               {experience.map((exp, index) => (
-                <div key={index} style={styles.entry}>
+                <div key={index} className="entry" style={styles.entry}>
                   <div style={styles.entryHeader}>
                     <div>
                       <span style={styles.entryTitle}>{exp.title}</span>
                       <span style={styles.entrySubtitle}> | {exp.company}</span>
                     </div>
-                    <div style={styles.entryDate}>{exp.startDate} â€“ {exp.current ? 'Present' : exp.endDate}</div>
+                    <div style={styles.entryDate}>{exp.startDate} – {exp.current ? 'Present' : exp.endDate}</div>
                   </div>
                   {exp.description && (
                     <ul style={styles.list}>
                       {exp.description.split('\n').filter(Boolean).slice(0, 3).map((line, i) => (
-                        <li key={i} style={{ ...styles.listItem, marginLeft: `${(line.match(/^\s*/)[0].length) * 8}px` }}>{line.replace(/^\s*[-â€¢]\s*/, '')}</li>
+                        <li key={i} style={{ ...styles.listItem, marginLeft: `${(line.match(/^\s*/)[0].length) * 8}px` }}>{stripBulletPrefix(line)}</li>
                       ))}
                     </ul>
                   )}
@@ -169,18 +223,18 @@ const CompactTemplate = ({ resume, formatting }) => {
 
           {/* Projects */}
           {projects.length > 0 && (
-            <div style={styles.section}>
+            <div className="section" style={styles.section}>
               <h2 style={styles.sectionTitle}>Projects</h2>
               {projects.map((proj, index) => (
-                <div key={index} style={styles.entry}>
+                <div key={index} className="entry" style={styles.entry}>
                   <div style={styles.entryHeader}>
                     <span style={styles.entryTitle}>{proj.name}</span>
-                    {proj.technologies && <span style={{ fontSize: '9px', color: colors.gray500 }}>{proj.technologies}</span>}
+                    {proj.technologies && <span style={{ fontSize: sf(9), color: colors.gray500 }}>{proj.technologies}</span>}
                   </div>
                   {proj.description && (
                     <ul style={styles.list}>
                       {proj.description.split('\n').filter(Boolean).slice(0, 2).map((line, i) => (
-                        <li key={i} style={{ ...styles.listItem, marginLeft: `${(line.match(/^\s*/)[0].length) * 8}px` }}>{line.replace(/^\s*[-â€¢]\s*/, '')}</li>
+                        <li key={i} style={{ ...styles.listItem, marginLeft: `${(line.match(/^\s*/)[0].length) * 8}px` }}>{stripBulletPrefix(line)}</li>
                       ))}
                     </ul>
                   )}
@@ -194,47 +248,52 @@ const CompactTemplate = ({ resume, formatting }) => {
         <div style={styles.sideColumn}>
           {/* Education */}
           {education.length > 0 && (
-            <div style={styles.section}>
+            <div className="section" style={styles.section}>
               <h2 style={styles.sectionTitle}>Education</h2>
               {education.map((edu, index) => (
-                <div key={index} style={{ marginBottom: '6px' }}>
+                <div key={index} className="entry" style={{ marginBottom: spacing.itemMargin }}>
                   <div style={styles.entryTitle}>{edu.degree}</div>
-                  <div style={{ fontSize: '10px', color: colors.gray600 }}>{edu.institution}</div>
-                  <div style={{ fontSize: '9px', color: colors.gray500 }}>{edu.graduationDate}{edu.gpa && ` | GPA: ${edu.gpa}`}</div>
+                  <div style={{ fontSize: sf(10), color: colors.gray600 }}>{edu.institution}</div>
+                  <div style={{ fontSize: sf(9), color: colors.gray500 }}>{edu.graduationDate}{edu.gpa && ` | GPA: ${edu.gpa}`}</div>
                 </div>
               ))}
             </div>
           )}
 
           {/* Skills */}
-          {(skills.technical.length > 0 || (skills.includeSoftSkills !== false && skills.soft.length > 0)) && (
-            <div style={styles.section}>
+          {hasVisibleSkills(skills) && (
+            <div className="section" style={styles.section}>
               <h2 style={styles.sectionTitle}>Skills</h2>
-              {skills.technical.length > 0 && (
-                <div style={styles.skillsCompact}>
-                  <strong>Tech:</strong> {renderSkillsList(skills.technical, formatting?.skillsLayout)}
+              {skillsLayout === 'compact-categorized' ? (
+                <div style={{ fontSize: sf(10), lineHeight }}>
+                  {renderCompactCategorized(allSkillCategories, {
+                    columns: 1,
+                    labelStyle: { fontWeight: '700', color: colors.gray800 },
+                    textStyle: { color: colors.gray700 },
+                    rowGap: spacing.listGap,
+                  })}
                 </div>
-              )}
-              {(skills.includeSoftSkills !== false && skills.soft.length > 0) && (
-                <div style={styles.skillsCompact}>
-                  <strong>Soft:</strong> {renderSkillsList(skills.soft, formatting?.skillsLayout)}
-                </div>
-              )}
-              {skills.languages.length > 0 && (
-                <div style={styles.skillsCompact}>
-                  <strong>Lang:</strong> {renderSkillsList(skills.languages, formatting?.skillsLayout)}
-                </div>
+              ) : (
+                allSkillCategories.map((cat) => (
+                  <React.Fragment key={cat.key}>
+                    {renderSkillCategory(cat.name, cat.skills, skillsLayout, {
+                      labelStyle: { fontWeight: '700', color: colors.gray800 },
+                      textStyle: { color: colors.gray700 },
+                      rowStyle: styles.skillsCompact,
+                    })}
+                  </React.Fragment>
+                ))
               )}
             </div>
           )}
 
           {/* Achievements */}
           {achievements.length > 0 && (
-            <div style={styles.section}>
+            <div className="section" style={styles.section}>
               <h2 style={styles.sectionTitle}>Awards</h2>
               {achievements.map((achievement, index) => (
-                <div key={index} style={{ fontSize: '10px', color: colors.gray600, marginBottom: '2px' }}>
-                  â€¢ {achievement.title}
+                <div key={index} style={{ fontSize: sf(10), color: colors.gray600, marginBottom: spacing.listGap }}>
+                  • {achievement.title}
                 </div>
               ))}
             </div>
@@ -243,21 +302,16 @@ const CompactTemplate = ({ resume, formatting }) => {
       </div>
 
       {/* CV Sections */}
-      {resume.documentType === 'cv' && [
-        "publications", "research", "certifications", "awards", "patents",
-        "conferences", "workshops", "internships", "leadership", "volunteer",
-        "interests", "references"
-      ].map(key => (
-        <GenericSection key={key} title={key} items={resume[key]} />
+      {resume.documentType === 'cv' && CV_SECTION_KEYS.map(key => (
+        <GenericSection key={key} title={key} items={resume[key]} theme={genericTheme} />
       ))}
 
       {/* Custom Sections */}
       {resume.customSections && resume.customSections.map((section, idx) => (
-        <GenericSection key={idx} title={section.title} items={section.items} />
+        <GenericSection key={idx} title={section.title} items={section.items} theme={genericTheme} />
       ))}
     </div>
   )
 }
 
 export default CompactTemplate
-
