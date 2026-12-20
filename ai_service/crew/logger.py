@@ -86,10 +86,11 @@ class SystemLogger:
         icon = agent["icon"]
         role = agent["role"]
 
+        line = '\u2500' * 70
         print("", flush=True)
-        print(f"{SystemLogger.BOLD}{SystemLogger.MAGENTA}{'\u2500' * 70}{SystemLogger.RESET}", flush=True)
+        print(f"{SystemLogger.BOLD}{SystemLogger.MAGENTA}{line}{SystemLogger.RESET}", flush=True)
         print(f"{SystemLogger.BOLD}{SystemLogger.MAGENTA} {icon} Working Agent: {role}{SystemLogger.RESET}", flush=True)
-        print(f"{SystemLogger.MAGENTA}{'\u2500' * 70}{SystemLogger.RESET}", flush=True)
+        print(f"{SystemLogger.MAGENTA}{line}{SystemLogger.RESET}", flush=True)
         print(f"{SystemLogger.DIM}    Starting Task: {task_description}{SystemLogger.RESET}", flush=True)
         SystemLogger._start_time = time.time()
 
@@ -129,12 +130,13 @@ class SystemLogger:
 
     @staticmethod
     def crew_output(title: str, items: dict):
-        print(f"\n{SystemLogger.BOLD}{SystemLogger.GREEN}{'\u2550' * 70}{SystemLogger.RESET}", flush=True)
+        border = '\u2550' * 70
+        print(f"\n{SystemLogger.BOLD}{SystemLogger.GREEN}{border}{SystemLogger.RESET}", flush=True)
         print(f"{SystemLogger.BOLD}{SystemLogger.GREEN}  \U0001f4ca {title}{SystemLogger.RESET}", flush=True)
-        print(f"{SystemLogger.GREEN}{'\u2550' * 70}{SystemLogger.RESET}", flush=True)
+        print(f"{SystemLogger.GREEN}{border}{SystemLogger.RESET}", flush=True)
         for key, value in items.items():
             print(f"  {SystemLogger.WHITE}\u2022 {key}: {SystemLogger.CYAN}{value}{SystemLogger.RESET}", flush=True)
-        print(f"{SystemLogger.GREEN}{'\u2550' * 70}{SystemLogger.RESET}\n", flush=True)
+        print(f"{SystemLogger.GREEN}{border}{SystemLogger.RESET}\n", flush=True)
 
     @staticmethod
     def crew_finished(total_time: float, summary: dict):
