@@ -1,120 +1,146 @@
 import React from 'react'
-import { FaCheckCircle, FaExclamationTriangle, FaTimesCircle } from 'react-icons/fa'
+import { FaCheckCircle, FaExclamationTriangle, FaTimesCircle, FaSearch } from 'react-icons/fa'
+import { SpotlightCard } from '../reactbits'
 
 /**
  * Skill Gap Analysis Component
- * Displays matched and missing skills with importance levels
+ * Displays matched and missing skills with defensive array checks.
  */
-const SkillGapAnalysis = ({ 
-  matchedSkills = [], 
-  missingSkills = [], 
+const SkillGapAnalysis = ({
+  matchedSkills = [],
+  missingSkills = [],
   skillGaps = [],
   matchedKeywords = [],
-  missingKeywords = []
+  missingKeywords = [],
 }) => {
+  const safeMatched = Array.isArray(matchedSkills) ? matchedSkills : []
+  const safeMissing = Array.isArray(missingSkills) ? missingSkills : []
+  const safeGaps = Array.isArray(skillGaps) ? skillGaps : []
+  const safeMatchedKw = Array.isArray(matchedKeywords) ? matchedKeywords : []
+  const safeMissingKw = Array.isArray(missingKeywords) ? missingKeywords : []
+
   const getImportanceColor = (importance) => {
     switch (importance?.toLowerCase()) {
       case 'critical':
-        return 'bg-red-100 text-red-700 border-red-200'
+        return 'bg-red-50 text-red-800 border-red-200'
       case 'important':
-        return 'bg-yellow-100 text-yellow-700 border-yellow-200'
+        return 'bg-amber-50 text-amber-800 border-amber-200'
       default:
-        return 'bg-blue-100 text-blue-700 border-blue-200'
+        return 'bg-sky-50 text-sky-800 border-sky-200'
     }
   }
 
   const getImportanceIcon = (importance) => {
     switch (importance?.toLowerCase()) {
       case 'critical':
-        return <FaTimesCircle className="text-red-500" />
+        return <FaTimesCircle className="text-red-500 mt-0.5 shrink-0" />
       case 'important':
-        return <FaExclamationTriangle className="text-yellow-500" />
+        return <FaExclamationTriangle className="text-amber-500 mt-0.5 shrink-0" />
       default:
-        return <FaCheckCircle className="text-blue-500" />
+        return <FaCheckCircle className="text-sky-500 mt-0.5 shrink-0" />
     }
   }
 
-  return (
-    <div className="bg-white rounded-2xl shadow-lg p-6">
-      <h3 className="text-xl font-bold text-gray-800 mb-6">Skill & Keyword Analysis</h3>
+  const renderLabel = (item) => (typeof item === 'string' ? item : item?.name || item?.skill || String(item))
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+  return (
+    <SpotlightCard
+      spotlightColor="rgba(16, 185, 129, 0.08)"
+      className="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-6"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-2 mb-6">
+        <h3 className="text-xl font-bold text-slate-900 flex items-center gap-2.5">
+          <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 border border-emerald-100">
+            <FaSearch className="text-sm" />
+          </span>
+          Skill & Keyword Analysis
+        </h3>
+        <div className="flex items-center gap-2 text-xs font-semibold">
+          <span className="rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 px-2.5 py-1">
+            {safeMatched.length} Matched
+          </span>
+          <span className="rounded-full bg-rose-50 text-rose-700 border border-rose-200 px-2.5 py-1">
+            {safeMissing.length} Missing
+          </span>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
         {/* Matched Skills */}
-        <div>
-          <h4 className="font-semibold text-green-700 mb-3 flex items-center gap-2">
-            <FaCheckCircle /> Skills You Have
+        <div className="rounded-xl bg-emerald-50/50 border border-emerald-100 p-4">
+          <h4 className="font-semibold text-sm text-emerald-800 mb-3 flex items-center gap-2">
+            <FaCheckCircle className="text-emerald-500" /> Skills You Have
           </h4>
           <div className="flex flex-wrap gap-2">
-            {matchedSkills.length > 0 ? (
-              matchedSkills.map((skill, idx) => (
+            {safeMatched.length > 0 ? (
+              safeMatched.map((skill, idx) => (
                 <span
                   key={idx}
-                  className="px-3 py-1 bg-green-100 text-green-700 rounded-full text-sm font-medium"
+                  className="px-3 py-1 bg-white text-emerald-700 border border-emerald-200 rounded-full text-xs font-medium shadow-xs"
                 >
-                  {skill}
+                  {renderLabel(skill)}
                 </span>
               ))
             ) : (
-              <p className="text-gray-500 text-sm">Add a job description to see matched skills</p>
+              <p className="text-slate-500 text-xs">Add a job description to see matched skills</p>
             )}
           </div>
         </div>
 
         {/* Missing Skills */}
-        <div>
-          <h4 className="font-semibold text-red-700 mb-3 flex items-center gap-2">
-            <FaTimesCircle /> Skills to Add
+        <div className="rounded-xl bg-rose-50/50 border border-rose-100 p-4">
+          <h4 className="font-semibold text-sm text-rose-800 mb-3 flex items-center gap-2">
+            <FaTimesCircle className="text-rose-500" /> Skills to Add
           </h4>
           <div className="flex flex-wrap gap-2">
-            {missingSkills.length > 0 ? (
-              missingSkills.map((skill, idx) => (
+            {safeMissing.length > 0 ? (
+              safeMissing.map((skill, idx) => (
                 <span
                   key={idx}
-                  className="px-3 py-1 bg-red-100 text-red-700 rounded-full text-sm font-medium"
+                  className="px-3 py-1 bg-white text-rose-700 border border-rose-200 rounded-full text-xs font-medium shadow-xs"
                 >
-                  {skill}
+                  {renderLabel(skill)}
                 </span>
               ))
             ) : (
-              <p className="text-gray-500 text-sm">No missing skills identified</p>
+              <p className="text-slate-500 text-xs">No missing skills identified</p>
             )}
           </div>
         </div>
       </div>
 
       {/* Keyword Match */}
-      {(matchedKeywords.length > 0 || missingKeywords.length > 0) && (
-        <div className="mt-6 pt-6 border-t border-gray-200">
-          <h4 className="font-semibold text-gray-700 mb-3">Keyword Analysis</h4>
-          
+      {(safeMatchedKw.length > 0 || safeMissingKw.length > 0) && (
+        <div className="mt-5 pt-5 border-t border-slate-100">
+          <h4 className="font-semibold text-sm text-slate-700 mb-3">Keyword Coverage</h4>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {matchedKeywords.length > 0 && (
+            {safeMatchedKw.length > 0 && (
               <div>
-                <p className="text-sm text-gray-600 mb-2">Keywords Found ({matchedKeywords.length})</p>
-                <div className="flex flex-wrap gap-1">
-                  {matchedKeywords.slice(0, 10).map((kw, idx) => (
-                    <span key={idx} className="px-2 py-0.5 bg-green-50 text-green-600 rounded text-xs">
-                      {kw}
+                <p className="text-xs font-medium text-slate-500 mb-2">Found ({safeMatchedKw.length})</p>
+                <div className="flex flex-wrap gap-1.5">
+                  {safeMatchedKw.slice(0, 12).map((kw, idx) => (
+                    <span key={idx} className="px-2 py-0.5 bg-emerald-50 text-emerald-700 border border-emerald-100 rounded-md text-[11px] font-medium">
+                      {renderLabel(kw)}
                     </span>
                   ))}
-                  {matchedKeywords.length > 10 && (
-                    <span className="px-2 py-0.5 text-gray-500 text-xs">+{matchedKeywords.length - 10} more</span>
+                  {safeMatchedKw.length > 12 && (
+                    <span className="px-2 py-0.5 text-slate-400 text-[11px]">+{safeMatchedKw.length - 12} more</span>
                   )}
                 </div>
               </div>
             )}
-            
-            {missingKeywords.length > 0 && (
+
+            {safeMissingKw.length > 0 && (
               <div>
-                <p className="text-sm text-gray-600 mb-2">Keywords Missing ({missingKeywords.length})</p>
-                <div className="flex flex-wrap gap-1">
-                  {missingKeywords.slice(0, 10).map((kw, idx) => (
-                    <span key={idx} className="px-2 py-0.5 bg-red-50 text-red-600 rounded text-xs">
-                      {kw}
+                <p className="text-xs font-medium text-slate-500 mb-2">Missing ({safeMissingKw.length})</p>
+                <div className="flex flex-wrap gap-1.5">
+                  {safeMissingKw.slice(0, 12).map((kw, idx) => (
+                    <span key={idx} className="px-2 py-0.5 bg-rose-50 text-rose-700 border border-rose-100 rounded-md text-[11px] font-medium">
+                      {renderLabel(kw)}
                     </span>
                   ))}
-                  {missingKeywords.length > 10 && (
-                    <span className="px-2 py-0.5 text-gray-500 text-xs">+{missingKeywords.length - 10} more</span>
+                  {safeMissingKw.length > 12 && (
+                    <span className="px-2 py-0.5 text-slate-400 text-[11px]">+{safeMissingKw.length - 12} more</span>
                   )}
                 </div>
               </div>
@@ -123,21 +149,23 @@ const SkillGapAnalysis = ({
         </div>
       )}
 
-      {/* Detailed Skill Gaps with Recommendations */}
-      {skillGaps.length > 0 && (
-        <div className="mt-6 pt-6 border-t border-gray-200">
-          <h4 className="font-semibold text-gray-700 mb-3">Skill Gap Recommendations</h4>
-          <div className="space-y-3">
-            {skillGaps.map((gap, idx) => (
+      {/* Detailed Skill Gaps */}
+      {safeGaps.length > 0 && (
+        <div className="mt-5 pt-5 border-t border-slate-100">
+          <h4 className="font-semibold text-sm text-slate-700 mb-3">Skill Gap Recommendations</h4>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            {safeGaps.map((gap, idx) => (
               <div
                 key={idx}
-                className={`p-3 rounded-lg border ${getImportanceColor(gap.importance)}`}
+                className={`p-3 rounded-xl border ${getImportanceColor(gap?.importance)}`}
               >
-                <div className="flex items-start gap-2">
-                  {getImportanceIcon(gap.importance)}
-                  <div>
-                    <p className="font-medium">{gap.skill}</p>
-                    <p className="text-sm opacity-80 mt-1">{gap.recommendation}</p>
+                <div className="flex items-start gap-2.5">
+                  {getImportanceIcon(gap?.importance)}
+                  <div className="min-w-0">
+                    <p className="font-semibold text-sm">{typeof gap === 'string' ? gap : gap?.skill}</p>
+                    {gap?.recommendation && (
+                      <p className="text-xs opacity-85 mt-0.5 leading-relaxed">{gap.recommendation}</p>
+                    )}
                   </div>
                 </div>
               </div>
@@ -145,7 +173,7 @@ const SkillGapAnalysis = ({
           </div>
         </div>
       )}
-    </div>
+    </SpotlightCard>
   )
 }
 

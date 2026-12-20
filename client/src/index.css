@@ -393,3 +393,35 @@ h6 {
     display: none !important;
   }
 }
+
+/* React Bits utility keyframes */
+@keyframes rb-shiny-sweep {
+  0% {
+    background-position: 120% 0;
+  }
+  100% {
+    background-position: -120% 0;
+  }
+}
+
+.rb-shiny-text {
+  animation: rb-shiny-sweep 4s linear infinite;
+}
+
+.rb-glare-hover .rb-glare-overlay {
+  transform: translateX(-140%);
+  transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.rb-glare-hover:hover .rb-glare-overlay {
+  transform: translateX(140%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rb-shiny-text {
+    animation: none;
+  }
+  .rb-glare-hover .rb-glare-overlay {
+    display: none;
+  }
+}

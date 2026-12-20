@@ -22,6 +22,7 @@ import BoldHeaderTemplate from '../templates/BoldHeaderTemplate'
 import CleanGridTemplate from '../templates/CleanGridTemplate'
 import BlueAccentTemplate from '../templates/BlueAccentTemplate'
 import { FaDownload, FaSpinner } from 'react-icons/fa'
+import { ClickSpark } from '../reactbits'
 
 // Template map for easy switching
 const templateMap = {
@@ -214,23 +215,25 @@ const LivePreview = () => {
       {/* Export Controls */}
       <div className="bg-white shadow-md p-4 flex justify-between items-center no-print">
         <h3 className="text-lg font-semibold text-gray-900">Live Preview</h3>
-        <button
-          onClick={handleExportPDF}
-          disabled={isExporting}
-          className="btn-primary flex items-center gap-2"
-        >
-          {isExporting ? (
-            <>
-              <FaSpinner className="animate-spin" />
-              Exporting...
-            </>
-          ) : (
-            <>
-              <FaDownload />
-              Export PDF
-            </>
-          )}
-        </button>
+        <ClickSpark sparkColor="#0ea5e9" sparkCount={8} sparkRadius={22}>
+          <button
+            onClick={handleExportPDF}
+            disabled={isExporting}
+            className="btn-primary flex items-center gap-2"
+          >
+            {isExporting ? (
+              <>
+                <FaSpinner className="animate-spin" />
+                Exporting...
+              </>
+            ) : (
+              <>
+                <FaDownload />
+                Export PDF
+              </>
+            )}
+          </button>
+        </ClickSpark>
       </div>
 
       {/* Resume Preview */}

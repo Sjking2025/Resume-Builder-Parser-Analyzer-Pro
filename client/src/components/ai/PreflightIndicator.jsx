@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion as Motion, AnimatePresence } from 'framer-motion';
 import {
   FaCheckCircle,
   FaTimesCircle,
@@ -12,52 +12,30 @@ import {
   FaFileAlt,
   FaTimes,
   FaShieldAlt,
+  FaMinusCircle,
 } from 'react-icons/fa';
 
 /**
- * PreflightIndicator — Industry-standard AI readiness check panel.
- *
- * Features:
- * - Staggered check animation (items appear sequentially)
- * - Color-coded header (blue=checking, green=success, red=error)
- * - Auto-dismiss after 3s on success
- * - Dismiss button (X)
- * - No emojis — premium SVG icons throughout
+ * PreflightIndicator — Clean, light-mode-consistent AI readiness toast panel.
+ * Positioned above the floating AI Settings button (bottom-24 right-6) so it never collides.
  */
 const PreflightIndicator = ({ preflightState }) => {
-  const [dismissed, setDismissed] = useState(false);
+  const [dismissedRef, setDismissedRef] = useState(null);
 
-  // Reset dismissed state when a new preflight check starts
+  const isVisible = Boolean(preflightState?.isVisible);
+  const status = preflightState?.status || 'checking';
+  const checks = preflightState?.checks;
+  const error = preflightState?.error;
+  const suggestion = preflightState?.suggestion;
+
+  const isDismissed = dismissedRef === preflightState;
+
+  // Auto-dismiss cleanly 3s after success
   useEffect(() => {
-    if (preflightState?.isVisible && preflightState?.status === 'checking') {
-      setDismissed(false);
-    }
-  }, [preflightState?.isVisible, preflightState?.status]);
-
-  // Auto-dismiss after success
-  useEffect(() => {
-    if (preflightState?.status === 'success') {
-      const timer = setTimeout(() => setDismissed(true), 3000);
-      return () => clearTimeout(timer);
-    }
-  }, [preflightState?.status]);
-
-  if (!preflightState || !preflightState.isVisible || dismissed) return null;
-
-  const { status, checks, error, suggestion } = preflightState;
-
-  // Header color scheme
-  const headerStyles = {
-    checking: 'bg-blue-600',
-    success: 'bg-emerald-600',
-    error: 'bg-red-600',
-  };
-
-  const headerLabels = {
-    checking: 'Validating AI Readiness',
-    success: 'System Ready',
-    error: 'Readiness Check Failed',
-  };
+    if (!isVisible || status !== 'success') return;
+    const timer = setTimeout(() => setDismissedRef(preflightState), 3000);
+    return () => clearTimeout(timer);
+  }, [isVisible, status, preflightState]);
 
   const checkItems = [
     { key: 'network', label: 'Network Connection', icon: FaWifi, status: checks?.network },
@@ -68,129 +46,200 @@ const PreflightIndicator = ({ preflightState }) => {
     { key: 'document_ready', label: 'Document Ready', icon: FaFileAlt, status: checks?.document_ready },
   ];
 
+  const passedCount = checkItems.filter((item) => item.status === true).length;
+  const progressPct = Math.round((passedCount / checkItems.length) * 100);
+
+  const headerConfig = {
+    checking: {
+      bg: 'bg-gradient-to-r from-sky-600 to-indigo-600',
+      bar: 'bg-sky-300',
+      label: 'Validating AI Readiness',
+      Icon: FaSpinner,
+      iconClass: 'animate-spin',
+    },
+    success: {
+      bg: 'bg-gradient-to-r from-emerald-600 to-teal-600',
+      bar: 'bg-emerald-300',
+      label: 'System Ready',
+      Icon: FaShieldAlt,
+      iconClass: '',
+    },
+    error: {
+      bg: 'bg-gradient-to-r from-rose-600 to-red-600',
+      bar: 'bg-rose-300',
+      label: 'Readiness Check Failed',
+      Icon: FaTimesCircle,
+      iconClass: '',
+    },
+  };
+
+  const activeHeader = headerConfig[status] || headerConfig.checking;
+  const HeaderIcon = activeHeader.Icon;
+  const showPanel = isVisible && !isDismissed;
+
   return (
     <AnimatePresence>
-      <motion.div
-        initial={{ opacity: 0, y: 20, scale: 0.95 }}
-        animate={{ opacity: 1, y: 0, scale: 1 }}
-        exit={{ opacity: 0, y: -20, scale: 0.95 }}
-        transition={{ type: 'spring', damping: 25, stiffness: 300 }}
-        className="fixed bottom-6 right-6 w-80 bg-white dark:bg-gray-800 rounded-xl shadow-2xl border border-gray-200 dark:border-gray-700 overflow-hidden z-50 font-sans"
-      >
-        {/* Header */}
-        <div className={`px-4 py-3 flex items-center justify-between text-white transition-colors duration-300 ${headerStyles[status] || headerStyles.checking}`}>
-          <div className="flex items-center gap-2">
-            {status === 'checking' && (
-              <FaSpinner className="h-4 w-4 animate-spin" />
-            )}
-            {status === 'success' && (
-              <FaShieldAlt className="h-4 w-4" />
-            )}
-            {status === 'error' && (
-              <FaTimesCircle className="h-4 w-4" />
-            )}
-            <span className="font-semibold text-sm">{headerLabels[status] || 'Checking'}</span>
-          </div>
-          <button
-            onClick={() => setDismissed(true)}
-            className="text-white/60 hover:text-white transition-colors p-0.5"
-            aria-label="Dismiss readiness check"
-          >
-            <FaTimes className="h-3 w-3" />
-          </button>
-        </div>
-
-        {/* Check Items */}
-        <div className="p-3 space-y-1.5">
-          {checkItems.map((item, index) => (
-            <motion.div
-              key={item.key}
-              initial={{ opacity: 0, x: -10 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ delay: status === 'checking' ? index * 0.1 : 0, duration: 0.2 }}
-            >
-              <CheckItem
-                label={item.label}
-                icon={item.icon}
-                status={item.status}
-              />
-            </motion.div>
-          ))}
-
-          {/* Error message */}
-          {error && (
-            <motion.div
-              initial={{ opacity: 0, height: 0 }}
-              animate={{ opacity: 1, height: 'auto' }}
-              className="mt-2 p-2.5 bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400 rounded-lg text-xs break-words border border-red-100 dark:border-red-800"
-            >
-              <div className="flex items-start gap-1.5">
-                <FaTimesCircle className="h-3 w-3 mt-0.5 flex-shrink-0" />
-                <span>{error}</span>
+      {showPanel && (
+        <Motion.div
+          key="preflight-panel"
+          initial={{ opacity: 0, y: 16, scale: 0.96 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          exit={{ opacity: 0, y: 12, scale: 0.96 }}
+          transition={{ type: 'spring', damping: 26, stiffness: 320 }}
+          className="fixed bottom-24 right-6 w-80 max-w-[calc(100vw-2rem)] bg-white/95 backdrop-blur-xl rounded-2xl shadow-2xl border border-slate-200/90 overflow-hidden z-[60] font-sans no-print"
+          role="status"
+          aria-live="polite"
+        >
+          {/* Header */}
+          <div className={`relative px-4 py-3 flex items-center justify-between text-white ${activeHeader.bg}`}>
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="flex h-6 w-6 items-center justify-center rounded-lg bg-white/20 shrink-0">
+                <HeaderIcon className={`h-3.5 w-3.5 ${activeHeader.iconClass}`} />
               </div>
-            </motion.div>
-          )}
-
-          {/* Suggestion */}
-          {suggestion && (
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ delay: 0.3 }}
-              className="mt-1.5 p-2.5 bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400 rounded-lg text-xs break-words border border-blue-100 dark:border-blue-800"
+              <div className="min-w-0">
+                <div className="font-semibold text-sm leading-tight truncate">
+                  {activeHeader.label}
+                </div>
+                <div className="text-[11px] text-white/80 leading-tight mt-0.5">
+                  {passedCount}/{checkItems.length} checks passed
+                </div>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => setDismissedRef(preflightState)}
+              className="text-white/75 hover:text-white hover:bg-white/15 rounded-lg transition-colors p-1.5 shrink-0"
+              aria-label="Dismiss readiness check"
             >
-              {suggestion}
-            </motion.div>
-          )}
-        </div>
+              <FaTimes className="h-3 w-3" />
+            </button>
 
-        {/* Compact success footer */}
-        {status === 'success' && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            className="px-3 py-2 bg-emerald-50 dark:bg-emerald-900/20 text-emerald-700 dark:text-emerald-400 text-center text-xs font-medium flex items-center justify-center gap-1.5 border-t border-emerald-100 dark:border-emerald-800"
-          >
-            <FaCheckCircle className="h-3 w-3" />
-            All systems operational
-          </motion.div>
-        )}
-      </motion.div>
+            {/* Thin progress bar along header bottom */}
+            <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-white/20">
+              <Motion.div
+                initial={{ width: 0 }}
+                animate={{ width: `${progressPct}%` }}
+                transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+                className={`h-full ${activeHeader.bar}`}
+              />
+            </div>
+          </div>
+
+          {/* Check Items */}
+          <div className="p-3 space-y-1">
+            {checkItems.map((item, index) => (
+              <Motion.div
+                key={item.key}
+                initial={{ opacity: 0, x: -8 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ delay: status === 'checking' ? index * 0.05 : 0, duration: 0.18 }}
+              >
+                <CheckItem
+                  label={item.label}
+                  icon={item.icon}
+                  status={item.status}
+                  overallStatus={status}
+                />
+              </Motion.div>
+            ))}
+
+            {/* Error message */}
+            {error && (
+              <Motion.div
+                initial={{ opacity: 0, y: 4 }}
+                animate={{ opacity: 1, y: 0 }}
+                className="mt-2 p-2.5 bg-red-50 text-red-700 rounded-xl text-xs break-words border border-red-200/80"
+              >
+                <div className="flex items-start gap-2">
+                  <FaTimesCircle className="h-3.5 w-3.5 mt-0.5 flex-shrink-0 text-red-500" />
+                  <span className="leading-relaxed">{error}</span>
+                </div>
+              </Motion.div>
+            )}
+
+            {/* Suggestion */}
+            {suggestion && (
+              <Motion.div
+                initial={{ opacity: 0, y: 4 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.1 }}
+                className="mt-1.5 p-2.5 bg-sky-50 text-sky-700 rounded-xl text-xs break-words border border-sky-200/80 leading-relaxed"
+              >
+                {suggestion}
+              </Motion.div>
+            )}
+          </div>
+
+          {/* Compact success footer */}
+          {status === 'success' && (
+            <div className="px-3 py-2 bg-emerald-50 text-emerald-700 text-center text-xs font-medium flex items-center justify-center gap-1.5 border-t border-emerald-100">
+              <FaCheckCircle className="h-3 w-3 text-emerald-500" />
+              All systems operational
+            </div>
+          )}
+        </Motion.div>
+      )}
     </AnimatePresence>
   );
 };
 
 /**
- * CheckItem — Single check row with icon, label, and status indicator.
+ * CheckItem — Single check row with icon, label, status dot/badge.
  */
-const CheckItem = ({ label, icon: Icon, status }) => {
+const CheckItem = ({ label, icon, status, overallStatus }) => {
+  const RowIcon = icon;
+  const isSkipped = status == null && overallStatus === 'error';
+
   return (
-    <div className="flex items-center gap-2.5 py-1 px-1">
-      {/* Status indicator */}
-      <div className="w-4 flex items-center justify-center flex-shrink-0">
+    <div
+      className={`flex items-center justify-between gap-2.5 py-1.5 px-2.5 rounded-lg transition-colors ${
+        status === true
+          ? 'bg-emerald-50/70'
+          : status === false
+            ? 'bg-red-50/80'
+            : 'bg-slate-50/70'
+      }`}
+    >
+      <div className="flex items-center gap-2 min-w-0">
+        <RowIcon
+          className={`h-3.5 w-3.5 flex-shrink-0 ${
+            status === true
+              ? 'text-emerald-600'
+              : status === false
+                ? 'text-red-500'
+                : 'text-slate-400'
+          }`}
+        />
+        <span
+          className={`text-xs font-medium truncate ${
+            status === true
+              ? 'text-slate-700'
+              : status === false
+                ? 'text-red-700'
+                : isSkipped
+                  ? 'text-slate-400'
+                  : 'text-slate-600'
+          }`}
+        >
+          {label}
+        </span>
+      </div>
+
+      {/* Right-aligned status indicator */}
+      <div className="flex items-center gap-1.5 flex-shrink-0">
         {status === true && (
           <FaCheckCircle className="h-3.5 w-3.5 text-emerald-500" />
         )}
         {status === false && (
           <FaTimesCircle className="h-3.5 w-3.5 text-red-500" />
         )}
-        {status == null && (
-          <div className="h-3 w-3 border-2 border-gray-300 dark:border-gray-600 border-t-transparent rounded-full animate-spin" />
+        {status == null && !isSkipped && (
+          <div className="h-3.5 w-3.5 border-2 border-sky-400 border-t-transparent rounded-full animate-spin" />
+        )}
+        {isSkipped && (
+          <FaMinusCircle className="h-3.5 w-3.5 text-slate-300" />
         )}
       </div>
-
-      {/* Icon + Label */}
-      <Icon className={`h-3 w-3 flex-shrink-0 ${
-        status === true ? 'text-emerald-500' :
-        status === false ? 'text-red-500' : 'text-gray-400'
-      }`} />
-      <span className={`text-sm ${
-        status === false
-          ? 'text-red-600 dark:text-red-400 font-medium'
-          : 'text-gray-600 dark:text-gray-300'
-      }`}>
-        {label}
-      </span>
     </div>
   );
 };

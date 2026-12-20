@@ -14,6 +14,95 @@ import { FaPalette, FaHome, FaFileUpload, FaExchangeAlt } from 'react-icons/fa'
 import { useNavigate } from 'react-router-dom'
 import { CV_SECTION_LABELS, CV_SECTION_KEYS } from '../store/useResumeStore'
 import { COLOR_SCHEME_TEMPLATES } from '../components/templates/PrintStyles'
+import { AnimatedContent, Dropdown } from '../components/reactbits'
+
+const TEMPLATE_GROUPS = [
+  {
+    label: 'Standard',
+    options: [
+      { value: 'ats', label: 'ATS Friendly', badge: 'ATS', badgeTone: 'green' },
+      { value: 'modern', label: 'Modern' },
+    ],
+  },
+  {
+    label: 'Traditional',
+    options: [
+      { value: 'classic', label: 'Classic (Serif)' },
+      { value: 'elegant', label: 'Elegant' },
+    ],
+  },
+  {
+    label: 'Professional',
+    options: [
+      { value: 'executive', label: 'Executive' },
+      { value: 'corporate', label: 'Corporate' },
+      { value: 'professional', label: 'Professional' },
+    ],
+  },
+  {
+    label: 'Modern',
+    options: [
+      { value: 'minimal', label: 'Minimal' },
+      { value: 'creative', label: 'Creative' },
+    ],
+  },
+  {
+    label: 'Specialized',
+    options: [
+      { value: 'technical', label: 'Technical' },
+      { value: 'academic', label: 'Academic' },
+      { value: 'compact', label: 'Compact' },
+    ],
+  },
+  {
+    label: 'Sidebar Layouts',
+    options: [
+      { value: 'sidebar', label: 'Sidebar (Split)' },
+      { value: 'twocolumn', label: 'Two Column' },
+      { value: 'modernsplit', label: 'Modern Split' },
+      { value: 'boldheader', label: 'Bold Header' },
+      { value: 'cleangrid', label: 'Clean Grid (2:1)' },
+      { value: 'blueaccent', label: 'Blue Accent' },
+    ],
+  },
+]
+
+const FONT_SIZE_OPTIONS = [
+  { value: 'small', label: 'Small' },
+  { value: 'medium', label: 'Medium' },
+  { value: 'large', label: 'Large' },
+]
+
+const LINE_SPACING_OPTIONS = [
+  { value: 'tight', label: 'Tight', description: 'Extreme ATS compactness' },
+  { value: 'compact', label: 'Compact' },
+  { value: 'normal', label: 'Normal' },
+  { value: 'relaxed', label: 'Relaxed' },
+]
+
+const MARGIN_OPTIONS = [
+  { value: 'narrow', label: 'Narrow' },
+  { value: 'normal', label: 'Normal' },
+  { value: 'wide', label: 'Wide' },
+]
+
+const COLOR_SCHEME_OPTIONS = [
+  { value: 'blue', label: 'Blue', swatch: '#2563eb' },
+  { value: 'purple', label: 'Purple', swatch: '#7c3aed' },
+  { value: 'green', label: 'Green', swatch: '#059669' },
+]
+
+const EXPORT_MODE_OPTIONS = [
+  { value: 'digital', label: 'Digital/ATS', description: 'Shows full clickable URLs' },
+  { value: 'print', label: 'Print Copy', description: 'Shows clean labels only' },
+]
+
+const SKILLS_LAYOUT_OPTIONS = [
+  { value: 'tags', label: 'Pill Tags' },
+  { value: 'bullets', label: 'Bullets' },
+  { value: 'comma', label: 'Comma Separated' },
+  { value: 'compact-categorized', label: 'Compact Categorized', description: '2-column ATS density' },
+]
 
 const EditorPage = () => {
   const { setTemplate, resume, formatting, updateFormatting, isDirty, loadResume } = useResumeStore()
@@ -134,43 +223,16 @@ const EditorPage = () => {
             <div className="flex items-center gap-1.5 shrink-0">
               <FaPalette className="text-gray-500 shrink-0" />
               <label htmlFor="tpl-select" className="text-xs font-medium text-gray-500 whitespace-nowrap">Template</label>
-              <select
+              <Dropdown
                 id="tpl-select"
+                size="sm"
                 value={resume.templateId}
-                onChange={(e) => setTemplate(e.target.value)}
-                className="w-auto rounded-lg border border-gray-300 bg-white px-2.5 py-1.5 text-sm text-gray-800 outline-none transition-all focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20"
-              >
-                <optgroup label="Standard">
-                  <option value="ats">ATS Friendly</option>
-                  <option value="modern">Modern</option>
-                </optgroup>
-                <optgroup label="Traditional">
-                  <option value="classic">Classic (Serif)</option>
-                  <option value="elegant">Elegant</option>
-                </optgroup>
-                <optgroup label="Professional">
-                  <option value="executive">Executive</option>
-                  <option value="corporate">Corporate</option>
-                  <option value="professional">Professional</option>
-                </optgroup>
-                <optgroup label="Modern">
-                  <option value="minimal">Minimal</option>
-                  <option value="creative">Creative</option>
-                </optgroup>
-                <optgroup label="Specialized">
-                  <option value="technical">Technical</option>
-                  <option value="academic">Academic</option>
-                  <option value="compact">Compact</option>
-                </optgroup>
-                <optgroup label="Sidebar Layouts">
-                  <option value="sidebar">Sidebar (Split)</option>
-                  <option value="twocolumn">Two Column</option>
-                  <option value="modernsplit">Modern Split</option>
-                  <option value="boldheader">Bold Header</option>
-                  <option value="cleangrid">Clean Grid (2:1)</option>
-                  <option value="blueaccent">Blue Accent</option>
-                </optgroup>
-              </select>
+                onChange={setTemplate}
+                groups={TEMPLATE_GROUPS}
+                minMenuWidth={220}
+                triggerClassName="min-w-[160px]"
+                title="Choose Resume Template"
+              />
             </div>
 
             <div className="h-5 w-px bg-gray-200 shrink-0" />
@@ -178,103 +240,90 @@ const EditorPage = () => {
             {/* Font Size */}
             <div className="flex items-center gap-1.5 shrink-0">
               <label htmlFor="font-size-select" className="text-xs font-medium text-gray-500 whitespace-nowrap">Size</label>
-              <select
+              <Dropdown
                 id="font-size-select"
+                size="sm"
                 value={formatting.fontSize}
-                onChange={(e) => updateFormatting({ fontSize: e.target.value })}
-                className="w-auto rounded-lg border border-gray-300 bg-white px-2.5 py-1.5 text-sm text-gray-800 outline-none transition-all focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20"
+                onChange={(val) => updateFormatting({ fontSize: val })}
+                options={FONT_SIZE_OPTIONS}
+                minMenuWidth={130}
                 title="Font Size"
-              >
-                <option value="small">Small</option>
-                <option value="medium">Medium</option>
-                <option value="large">Large</option>
-              </select>
+              />
             </div>
 
             {/* Line Spacing */}
             <div className="flex items-center gap-1.5 shrink-0">
               <label htmlFor="spacing-select" className="text-xs font-medium text-gray-500 whitespace-nowrap">Spacing</label>
-              <select
+              <Dropdown
                 id="spacing-select"
+                size="sm"
                 value={formatting.lineSpacing}
-                onChange={(e) => updateFormatting({ lineSpacing: e.target.value })}
-                className="w-auto rounded-lg border border-gray-300 bg-white px-2.5 py-1.5 text-sm text-gray-800 outline-none transition-all focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20"
+                onChange={(val) => updateFormatting({ lineSpacing: val })}
+                options={LINE_SPACING_OPTIONS}
+                minMenuWidth={195}
                 title="Line & Section Spacing"
-              >
-                <option value="tight">Tight</option>
-                <option value="compact">Compact</option>
-                <option value="normal">Normal</option>
-                <option value="relaxed">Relaxed</option>
-              </select>
+              />
             </div>
 
             {/* Margins */}
             <div className="flex items-center gap-1.5 shrink-0">
               <label htmlFor="margins-select" className="text-xs font-medium text-gray-500 whitespace-nowrap">Margins</label>
-              <select
+              <Dropdown
                 id="margins-select"
+                size="sm"
                 value={formatting.margins || 'normal'}
-                onChange={(e) => updateFormatting({ margins: e.target.value })}
-                className="w-auto rounded-lg border border-gray-300 bg-white px-2.5 py-1.5 text-sm text-gray-800 outline-none transition-all focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20"
+                onChange={(val) => updateFormatting({ margins: val })}
+                options={MARGIN_OPTIONS}
+                minMenuWidth={130}
                 title="Page Margins"
-              >
-                <option value="narrow">Narrow</option>
-                <option value="normal">Normal</option>
-                <option value="wide">Wide</option>
-              </select>
+              />
             </div>
 
             {/* Color Scheme (for templates that support it) */}
             <div className="flex items-center gap-1.5 shrink-0">
               <label htmlFor="color-select" className="text-xs font-medium text-gray-500 whitespace-nowrap">Color</label>
-              <select
+              <Dropdown
                 id="color-select"
+                size="sm"
                 value={formatting.colorScheme}
-                onChange={(e) => updateFormatting({ colorScheme: e.target.value })}
+                onChange={(val) => updateFormatting({ colorScheme: val })}
+                options={COLOR_SCHEME_OPTIONS}
                 disabled={!supportsColorScheme}
-                className={`w-auto rounded-lg border border-gray-300 bg-white px-2.5 py-1.5 text-sm text-gray-800 outline-none transition-all focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 ${!supportsColorScheme ? 'opacity-50 cursor-not-allowed bg-gray-50' : ''}`}
+                minMenuWidth={130}
                 title={
                   supportsColorScheme
                     ? 'Accent Color Scheme'
                     : 'Fixed palette on this template. Supported on: Modern, Blue Accent, Bold Header, Clean Grid, Creative, Modern Split, Sidebar'
                 }
-              >
-                <option value="blue">Blue</option>
-                <option value="purple">Purple</option>
-                <option value="green">Green</option>
-              </select>
+              />
             </div>
 
             {/* Export Mode */}
             <div className="flex items-center gap-1.5 shrink-0">
               <label htmlFor="export-mode-select" className="text-xs font-medium text-gray-500 whitespace-nowrap">Mode</label>
-              <select
+              <Dropdown
                 id="export-mode-select"
+                size="sm"
                 value={formatting.exportMode || 'digital'}
-                onChange={(e) => updateFormatting({ exportMode: e.target.value })}
-                className="w-auto rounded-lg border border-gray-300 bg-white px-2.5 py-1.5 text-sm text-gray-800 outline-none transition-all focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20"
+                onChange={(val) => updateFormatting({ exportMode: val })}
+                options={EXPORT_MODE_OPTIONS}
+                minMenuWidth={205}
                 title="Digital: Shows URLs for AI analysis | Print: Shows labels only"
-              >
-                <option value="digital">Digital/ATS</option>
-                <option value="print">Print Copy</option>
-              </select>
+              />
             </div>
 
             {/* Skills Layout */}
             <div className="flex items-center gap-1.5 shrink-0">
               <label htmlFor="skills-layout-select" className="text-xs font-medium text-gray-500 whitespace-nowrap">Skills</label>
-              <select
+              <Dropdown
                 id="skills-layout-select"
+                size="sm"
                 value={formatting.skillsLayout || 'tags'}
-                onChange={(e) => updateFormatting({ skillsLayout: e.target.value })}
-                className="w-auto rounded-lg border border-gray-300 bg-white px-2.5 py-1.5 text-sm text-gray-800 outline-none transition-all focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20"
+                onChange={(val) => updateFormatting({ skillsLayout: val })}
+                options={SKILLS_LAYOUT_OPTIONS}
+                minMenuWidth={210}
                 title="Format of the skills section"
-              >
-                <option value="tags">Pill Tags</option>
-                <option value="bullets">Bullets</option>
-                <option value="comma">Comma Separated</option>
-                <option value="compact-categorized">Compact Categorized</option>
-              </select>
+              />
             </div>
           </div>
         </div>
@@ -303,8 +352,12 @@ const EditorPage = () => {
             </div>
 
             {/* Form Content */}
-            <div className="flex-1 overflow-auto">
-              {ActiveComponent && <ActiveComponent />}
+            <div className="flex-1 overflow-auto pb-20">
+              {ActiveComponent && (
+                <AnimatedContent key={activeSection} distance={10} duration={0.22}>
+                  <ActiveComponent />
+                </AnimatedContent>
+              )}
             </div>
           </div>
 

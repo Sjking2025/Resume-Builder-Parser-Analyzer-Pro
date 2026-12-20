@@ -1,13 +1,24 @@
 import React, { useState, useEffect, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { FaHome, FaBullseye, FaSearch, FaRocket, FaSpinner, FaCheckCircle, FaExclamationTriangle, FaTimesCircle, FaClock, FaEdit, FaPaperPlane, FaTimes, FaMagic } from 'react-icons/fa'
+import { FaHome, FaBullseye, FaSearch, FaRocket, FaSpinner, FaCheckCircle, FaExclamationTriangle, FaTimesCircle, FaClock, FaEdit, FaPaperPlane, FaTimes, FaMagic, FaArrowRight, FaShieldAlt, FaFileAlt, FaPrint, FaRedo, FaArrowLeft } from 'react-icons/fa'
+import { motion as Motion, AnimatePresence } from 'framer-motion'
 import useResumeStore from '../store/useResumeStore'
 import { API_ENDPOINTS } from '../config/api'
 import { useAIRequest } from '../hooks/useAIRequest'
-import SquareLoader from '../components/common/SquareLoader'
 import BanterLoader from '../components/common/BanterLoader'
 import PencilLoader from '../components/common/PencilLoader'
 import PreflightIndicator from '../components/ai/PreflightIndicator'
+import {
+  Stepper,
+  CountUp,
+  AnimatedList,
+  SpotlightCard,
+  BlurText,
+  ShinyText,
+  Magnet,
+  ClickSpark,
+  AnimatedContent,
+} from '../components/reactbits'
 
 /**
  * SkillGapAnalyzer - Main page for analyzing resume vs JD and generating roadmaps
@@ -364,232 +375,379 @@ const SkillGapAnalyzer = () => {
     }
   }
 
+  const jdCharCount = jobDescription.length
+  const jdWordCount = jobDescription.trim() ? jobDescription.trim().split(/\s+/).length : 0
+
+  const activePreflight =
+    (tailorReq.isLoading ? tailorReq.preflightState : null) ||
+    (analyzeReq.isLoading ? analyzeReq.preflightState : null) ||
+    tailorReq.preflightState ||
+    modifyReqAI.preflightState ||
+    roadmapReq.preflightState ||
+    analyzeReq.preflightState
+
+  const matchScore = gapAnalysis?.matchScore || 0
+  const matchBadge =
+    matchScore >= 70
+      ? { label: 'Strong Match', color: '#16a34a', pill: 'bg-emerald-50 text-emerald-700 border-emerald-200' }
+      : matchScore >= 50
+        ? { label: 'Moderate Match', color: '#d97706', pill: 'bg-amber-50 text-amber-700 border-amber-200' }
+        : { label: 'Needs Prep', color: '#dc2626', pill: 'bg-rose-50 text-rose-700 border-rose-200' }
+
   return (
     <>
-    <PreflightIndicator preflightState={tailorReq.preflightState || analyzeReq.preflightState || roadmapReq.preflightState || modifyReqAI.preflightState} />
-    <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100">
+    <PreflightIndicator preflightState={activePreflight} />
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50/70 to-indigo-50/80 pb-28">
       {/* Header */}
-      <header className="bg-white shadow-sm sticky top-0 z-10">
-        <div className="max-w-7xl mx-auto px-4 py-4 flex items-center justify-between">
+      <header className="bg-white/90 backdrop-blur-md border-b border-slate-200/80 shadow-xs sticky top-0 z-40 no-print">
+        <div className="max-w-7xl mx-auto px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-4">
             <button
+              type="button"
               onClick={() => handleSafeNavigation('/')}
-              className="btn-ghost p-2"
+              className="text-slate-600 hover:text-sky-600 transition-colors flex items-center gap-2 text-sm font-medium"
             >
-              <FaHome className="text-xl" />
+              <FaHome /> Home
             </button>
-            <h1 className="text-2xl font-bold text-gray-900 flex items-center gap-2">
-              <FaBullseye className="text-primary-600" />
+            <div className="h-5 w-px bg-slate-200" />
+            <h1 className="text-xl font-bold bg-gradient-to-r from-sky-600 to-indigo-600 bg-clip-text text-transparent flex items-center gap-2">
+              <FaBullseye className="text-sky-500" />
               Skill Gap Analyzer
             </h1>
           </div>
-          
+
           {/* Progress Steps */}
-          <div className="hidden md:flex items-center gap-2 text-sm">
-            <span className={`px-3 py-1 rounded-full ${step === 'input' || step === 'analyzing' ? 'bg-primary-100 text-primary-700' : 'bg-gray-100 text-gray-500'}`}>
-              1. Input
-            </span>
-            <span className="text-gray-300">→</span>
-            <span className={`px-3 py-1 rounded-full ${step === 'report' || step === 'profile' ? 'bg-primary-100 text-primary-700' : 'bg-gray-100 text-gray-500'}`}>
-              2. Analysis
-            </span>
-            <span className="text-gray-300">→</span>
-            <span className={`px-3 py-1 rounded-full ${step === 'generating' || step === 'roadmap' ? 'bg-primary-100 text-primary-700' : 'bg-gray-100 text-gray-500'}`}>
-              3. Roadmap
-            </span>
+          <div className="hidden md:flex items-center">
+            <Stepper
+              steps={['Input', 'Analysis', 'Roadmap']}
+              activeIndex={
+                step === 'input' || step === 'analyzing'
+                  ? 0
+                  : step === 'report' || step === 'profile'
+                    ? 1
+                    : 2
+              }
+            />
           </div>
         </div>
       </header>
 
-      <main className="max-w-6xl mx-auto px-4 py-8">
+      <main className="max-w-6xl mx-auto px-6 pt-8 pb-4">
         {/* Error Banner */}
         {error && (
-          <div className="mb-6 bg-red-50 border border-red-200 rounded-lg p-4 flex items-center gap-3">
-            <FaExclamationTriangle className="text-red-500" />
-            <span className="text-red-700">{error}</span>
-            <button onClick={() => setError(null)} className="ml-auto text-red-400 hover:text-red-600">×</button>
+          <div className="mb-6 bg-red-50 border border-red-200 rounded-xl p-3.5 flex items-center gap-3 text-sm no-print">
+            <FaExclamationTriangle className="text-red-500 shrink-0" />
+            <span className="text-red-700 flex-1">{error}</span>
+            <button
+              type="button"
+              onClick={() => setError(null)}
+              className="text-red-400 hover:text-red-600 p-1"
+              aria-label="Dismiss error"
+            >
+              <FaTimes className="text-xs" />
+            </button>
           </div>
         )}
 
         {/* Step: Input */}
         {step === 'input' && (
-          <div className="max-w-3xl mx-auto space-y-6">
-            <div className="text-center mb-8">
-              <h2 className="text-3xl font-bold text-gray-900 mb-2">
-                Analyze Your Skill Gap
-              </h2>
-              <p className="text-gray-600">
-                Paste a job description to see how your skills match up
-              </p>
-            </div>
-            
-            {/* JD Input */}
-            <div className="bg-white rounded-2xl shadow-lg p-6">
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                📋 Job Description
-              </label>
-              <textarea
-                value={jobDescription}
-                onChange={(e) => setJobDescription(e.target.value)}
-                onPaste={handleJDPaste}
-                onBlur={handleJDBlur}
-                placeholder="Paste the complete job description here... (Auto-formatted to remove extra spaces)"
-                className="w-full h-64 p-4 border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary-500 focus:border-transparent resize-none"
+          <div className="space-y-6">
+            <div className="text-center max-w-2xl mx-auto mb-8">
+              <div className="inline-flex items-center gap-2 rounded-full border border-sky-200 bg-white/85 px-3.5 py-1 text-xs font-semibold shadow-xs mb-3">
+                <FaShieldAlt className="text-emerald-500 text-[10px]" />
+                <ShinyText text="Gap Detection • Auto-Tailor • Learning Roadmap" speed={4.5} />
+              </div>
+              <BlurText
+                text="Analyze Your Skill Gap"
+                as="h2"
+                delay={0.05}
+                className="text-3xl sm:text-4xl font-bold text-slate-900 tracking-tight"
               />
-              <p className="text-xs text-gray-400 mt-1">
-                ✨ Text is auto-cleaned on paste to optimize processing
+              <p className="text-sm sm:text-base text-slate-600 mt-2">
+                Paste a job description to see matched skills, prioritize gaps, and generate a custom prep plan.
               </p>
             </div>
-            
-            {/* Resume Status */}
-            <div className="bg-white rounded-2xl shadow-lg p-6">
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                📄 Your Resume
-              </label>
-              {hasResumeContent ? (
-                <div className="flex items-center gap-3 p-4 bg-green-50 rounded-xl border border-green-200">
-                  <FaCheckCircle className="text-green-500 text-xl" />
-                  <div>
-                    <p className="font-medium text-green-800">{resume.personalInfo?.fullName || 'Resume Ready'}</p>
-                    <p className="text-sm text-green-600">
-                      {resume.skills?.technical?.length || 0} skills • {resume.experience?.length || 0} experiences
-                    </p>
+
+            <AnimatedContent distance={14} duration={0.32}>
+              <SpotlightCard
+                spotlightColor="rgba(14, 165, 233, 0.08)"
+                className="bg-white rounded-2xl shadow-lg shadow-slate-200/60 border border-slate-200/80 p-6 sm:p-7"
+              >
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                  {/* Left: Job Description */}
+                  <div className="lg:col-span-8 flex flex-col">
+                    <div className="flex items-center justify-between gap-2 mb-3">
+                      <label htmlFor="jd-input" className="text-base font-bold text-slate-800 flex items-center gap-2">
+                        <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-sky-50 text-sky-600 border border-sky-100">
+                          <FaSearch className="text-xs" />
+                        </span>
+                        Target Job Description
+                      </label>
+                      {jdCharCount > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => setJobDescription('')}
+                          className="text-xs text-slate-400 hover:text-slate-600 inline-flex items-center gap-1 transition-colors"
+                        >
+                          <FaTimes className="text-[10px]" /> Clear
+                        </button>
+                      )}
+                    </div>
+
+                    <textarea
+                      id="jd-input"
+                      value={jobDescription}
+                      onChange={(e) => setJobDescription(e.target.value)}
+                      onPaste={handleJDPaste}
+                      onBlur={handleJDBlur}
+                      placeholder="Paste the complete job description here... (Auto-formatted to remove extra spaces)"
+                      className="w-full h-64 p-4 border border-slate-200 bg-slate-50/50 rounded-xl focus:bg-white focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500 outline-none resize-none text-sm text-slate-800 placeholder:text-slate-400 transition-all"
+                    />
+                    <div className="flex items-center justify-between mt-1.5 text-[11px] text-slate-500">
+                      <span>Auto-cleaned on paste to optimize AI token usage</span>
+                      <span className="tabular-nums text-slate-400">
+                        {jdWordCount} words &middot; {jdCharCount} chars
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Right: Resume Status */}
+                  <div className="lg:col-span-4 lg:pl-6 lg:border-l border-slate-100 flex flex-col">
+                    <h3 className="text-base font-bold text-slate-800 flex items-center gap-2 mb-3">
+                      <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600 border border-indigo-100">
+                        <FaFileAlt className="text-xs" />
+                      </span>
+                      Your Resume
+                    </h3>
+
+                    {hasResumeContent ? (
+                      <div className="flex-1 flex flex-col justify-between p-4 rounded-xl bg-emerald-50/60 border border-emerald-200/80">
+                        <div className="flex items-start gap-3">
+                          <FaCheckCircle className="text-emerald-500 text-lg mt-0.5 shrink-0" />
+                          <div className="min-w-0">
+                            <p className="font-bold text-sm text-emerald-900 truncate">
+                              {resume.personalInfo?.fullName || 'Resume Ready'}
+                            </p>
+                            <p className="text-xs text-emerald-700 mt-0.5">
+                              Synced directly from your editor
+                            </p>
+                          </div>
+                        </div>
+
+                        <div className="flex flex-wrap gap-1.5 mt-4">
+                          <span className="rounded-full bg-white border border-emerald-200 px-2.5 py-0.5 text-[11px] font-medium text-emerald-800">
+                            {resume.skills?.technical?.length || 0} Tech Skills
+                          </span>
+                          <span className="rounded-full bg-white border border-emerald-200 px-2.5 py-0.5 text-[11px] font-medium text-emerald-800">
+                            {resume.experience?.length || 0} Experiences
+                          </span>
+                          <span className="rounded-full bg-white border border-emerald-200 px-2.5 py-0.5 text-[11px] font-medium text-emerald-800">
+                            {resume.projects?.length || 0} Projects
+                          </span>
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={() => navigate('/editor')}
+                          className="mt-4 text-xs font-semibold text-emerald-800 hover:text-emerald-950 inline-flex items-center gap-1 underline"
+                        >
+                          Edit resume data <FaArrowRight className="text-[10px]" />
+                        </button>
+                      </div>
+                    ) : (
+                      <div className="flex-1 flex flex-col justify-center p-4 rounded-xl bg-amber-50/70 border border-amber-200/80">
+                        <div className="flex items-start gap-2.5">
+                          <FaExclamationTriangle className="text-amber-500 text-base mt-0.5 shrink-0" />
+                          <div>
+                            <p className="font-semibold text-sm text-amber-900">No resume data</p>
+                            <p className="text-xs text-amber-700 mt-1 leading-relaxed">
+                              Add your skills and experience in the editor for an accurate gap score.
+                            </p>
+                            <button
+                              type="button"
+                              onClick={() => navigate('/editor')}
+                              className="mt-3 inline-flex items-center gap-1.5 text-xs font-semibold text-amber-800 hover:text-amber-950 underline"
+                            >
+                              Go to Editor <FaArrowRight className="text-[10px]" />
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    )}
                   </div>
                 </div>
-              ) : (
-                <div className="flex items-center gap-3 p-4 bg-yellow-50 rounded-xl border border-yellow-200">
-                  <FaExclamationTriangle className="text-yellow-500 text-xl" />
-                  <div>
-                    <p className="font-medium text-yellow-800">No resume data</p>
-                    <p className="text-sm text-yellow-600">
-                      <button onClick={() => navigate('/builder')} className="underline">Add your resume</button> first for better analysis
-                    </p>
-                  </div>
+
+                {/* Action Bar */}
+                <div className="mt-6 pt-5 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-4">
+                  <p className="text-xs text-slate-500 flex items-center gap-1.5">
+                    <FaShieldAlt className="text-emerald-500 text-[11px]" />
+                    Free-tier AI models &middot; Personal info is protected during tailoring
+                  </p>
+                  <ClickSpark sparkColor="#0ea5e9" sparkCount={10} sparkRadius={26} className="w-full sm:w-auto">
+                    <Magnet magnetStrength={0.16} disabled={!jobDescription.trim() || analyzeReq.isLoading} className="w-full sm:w-auto">
+                      <button
+                        type="button"
+                        onClick={handleAnalyze}
+                        disabled={!jobDescription.trim() || analyzeReq.isLoading}
+                        className="w-full sm:w-auto btn-primary px-8 py-3.5 text-base font-bold flex items-center justify-center gap-2.5 shadow-lg shadow-sky-500/20 disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none"
+                      >
+                        <FaSearch /> Analyze Skill Gap
+                      </button>
+                    </Magnet>
+                  </ClickSpark>
                 </div>
-              )}
-            </div>
-            
-            {/* Analyze Button */}
-            <button
-              onClick={handleAnalyze}
-              disabled={!jobDescription.trim() || analyzeReq.isLoading}
-              className="w-full btn-primary py-4 text-lg font-bold flex items-center justify-center gap-2 disabled:opacity-50"
-            >
-              <FaSearch /> Analyze Skill Gap
-            </button>
+              </SpotlightCard>
+            </AnimatedContent>
           </div>
         )}
 
         {/* Step: Analyzing */}
         {step === 'analyzing' && (
-          <div className="flex flex-col items-center justify-center py-20">
-            {/* Pencil Loader */}
-            <div className="mb-4">
-              <PencilLoader />
+          <AnimatedContent distance={12} duration={0.3}>
+            <div className="max-w-lg mx-auto bg-white rounded-2xl shadow-lg border border-slate-200/80 p-10 text-center my-8">
+              <div className="mb-4 flex justify-center">
+                <PencilLoader />
+              </div>
+              <div className="text-4xl font-bold text-sky-600 tabular-nums mb-3">
+                {Math.round(analysisProgress)}%
+              </div>
+              <h2 className="text-2xl font-bold text-slate-900 mb-1.5">
+                <ShinyText text="Analyzing Your Skills..." speed={3.2} />
+              </h2>
+              <p className="text-sm text-slate-600">Comparing your resume with job description requirements</p>
             </div>
-            {/* Percentage below loader */}
-            <div className="text-4xl font-bold text-primary-600 mb-4">
-              {Math.round(analysisProgress)}%
-            </div>
-            <h2 className="text-2xl font-bold text-gray-900 mb-2">Analyzing Your Skills...</h2>
-            <p className="text-gray-600">Comparing resume with job requirements</p>
-          </div>
+          </AnimatedContent>
         )}
 
         {/* Step: Report */}
         {step === 'report' && gapAnalysis && (
           <div className="space-y-6">
             {/* Header */}
-            <div className="text-center mb-8">
-              <h2 className="text-3xl font-bold text-gray-900 mb-2">
+            <div className="text-center mb-2">
+              <h2 className="text-3xl font-bold text-slate-900 mb-1">
                 Gap Analysis Report
               </h2>
-              <p className="text-gray-600">
-                {gapAnalysis.jobTitle} {gapAnalysis.company && `at ${gapAnalysis.company}`}
-              </p>
-            </div>
-            
-            {/* Match Score */}
-            <div className="bg-white rounded-2xl shadow-lg p-8 text-center">
-              <div className="text-6xl font-bold mb-2" style={{ 
-                color: gapAnalysis.matchScore >= 70 ? '#16a34a' : gapAnalysis.matchScore >= 50 ? '#eab308' : '#dc2626' 
-              }}>
-                {gapAnalysis.matchScore}%
-              </div>
-              <p className="text-gray-600 mb-4">Match Score</p>
-              <div className="w-full bg-gray-200 rounded-full h-4 overflow-hidden">
-                <div 
-                  className="h-full rounded-full transition-all duration-1000"
-                  style={{ 
-                    width: `${gapAnalysis.matchScore}%`,
-                    backgroundColor: gapAnalysis.matchScore >= 70 ? '#16a34a' : gapAnalysis.matchScore >= 50 ? '#eab308' : '#dc2626'
-                  }}
-                />
-              </div>
-              {gapAnalysis.estimatedPrepTime && (
-                <p className="mt-4 text-sm text-gray-500 flex items-center justify-center gap-2">
-                  <FaClock /> Estimated prep time: {gapAnalysis.estimatedPrepTime}
+              {(gapAnalysis.jobTitle || gapAnalysis.company) && (
+                <p className="text-sm text-slate-600">
+                  {gapAnalysis.jobTitle} {gapAnalysis.company && `at ${gapAnalysis.company}`}
                 </p>
               )}
             </div>
-            
+
+            {/* Match Score Card */}
+            <AnimatedContent distance={14} delay={0.03}>
+              <SpotlightCard
+                spotlightColor="rgba(14, 165, 233, 0.08)"
+                className="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-7 text-center"
+              >
+                <span className={`inline-flex items-center rounded-full border px-3 py-1 text-xs font-semibold mb-3 ${matchBadge.pill}`}>
+                  {matchBadge.label}
+                </span>
+                <div className="text-6xl font-bold mb-1 tabular-nums" style={{ color: matchBadge.color }}>
+                  <CountUp to={matchScore} suffix="%" duration={0.9} />
+                </div>
+                <p className="text-sm text-slate-500 mb-5">Overall Match Score</p>
+                <div className="max-w-xl mx-auto w-full bg-slate-200 rounded-full h-3 overflow-hidden">
+                  <div
+                    className="h-full rounded-full transition-all duration-1000"
+                    style={{
+                      width: `${Math.min(100, Math.max(0, matchScore))}%`,
+                      backgroundColor: matchBadge.color,
+                    }}
+                  />
+                </div>
+                {gapAnalysis.estimatedPrepTime && (
+                  <p className="mt-4 text-xs font-medium text-slate-500 flex items-center justify-center gap-1.5">
+                    <FaClock className="text-sky-500" /> Estimated prep time: {gapAnalysis.estimatedPrepTime}
+                  </p>
+                )}
+              </SpotlightCard>
+            </AnimatedContent>
+
             {/* Skills Grid */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
               {/* Matched */}
-              <div className="bg-white rounded-2xl shadow-lg p-6">
-                <h3 className="flex items-center gap-2 text-lg font-bold text-green-700 mb-4">
-                  <FaCheckCircle /> Matched ({gapAnalysis.matchedSkills?.length || 0})
-                </h3>
-                <div className="space-y-2">
-                  {gapAnalysis.matchedSkills?.map((skill, i) => (
-                    <div key={i} className="flex items-center gap-2 text-sm">
-                      <span className={`w-2 h-2 rounded-full ${skill.confidence === 'strong' ? 'bg-green-500' : 'bg-green-300'}`} />
-                      <span className="font-medium">{skill.name}</span>
-                      <span className="text-gray-400 text-xs ml-auto">{skill.confidence}</span>
+              <AnimatedContent distance={14} delay={0.06}>
+                <SpotlightCard
+                  spotlightColor="rgba(16, 185, 129, 0.09)"
+                  className="h-full bg-white rounded-2xl shadow-sm border border-emerald-200/80 p-5"
+                >
+                  <h3 className="flex items-center gap-2 text-base font-bold text-emerald-700 mb-4">
+                    <FaCheckCircle /> Matched ({gapAnalysis.matchedSkills?.length || 0})
+                  </h3>
+                  {gapAnalysis.matchedSkills?.length > 0 ? (
+                    <div className="space-y-2">
+                      {gapAnalysis.matchedSkills.map((skill, i) => (
+                        <div key={i} className="flex items-center gap-2 rounded-lg bg-emerald-50/60 border border-emerald-100 px-3 py-2 text-sm">
+                          <span className={`w-2 h-2 rounded-full shrink-0 ${skill.confidence === 'strong' ? 'bg-emerald-500' : 'bg-emerald-300'}`} />
+                          <span className="font-medium text-slate-800 truncate">{skill.name}</span>
+                          <span className="text-emerald-700 text-[11px] font-medium ml-auto capitalize shrink-0">{skill.confidence}</span>
+                        </div>
+                      ))}
                     </div>
-                  ))}
-                </div>
-              </div>
-              
+                  ) : (
+                    <p className="text-xs text-slate-400">No direct matches detected yet.</p>
+                  )}
+                </SpotlightCard>
+              </AnimatedContent>
+
               {/* Missing */}
-              <div className="bg-white rounded-2xl shadow-lg p-6">
-                <h3 className="flex items-center gap-2 text-lg font-bold text-red-700 mb-4">
-                  <FaTimesCircle /> Missing ({gapAnalysis.missingSkills?.length || 0})
-                </h3>
-                <div className="space-y-2">
-                  {gapAnalysis.missingSkills?.map((skill, i) => (
-                    <div key={i} className="flex items-center gap-2 text-sm">
-                      <span className={`w-2 h-2 rounded-full ${skill.priority === 'high' ? 'bg-red-500' : 'bg-red-300'}`} />
-                      <span className="font-medium">{skill.name}</span>
-                      <span className={`text-xs ml-auto px-2 py-0.5 rounded ${
-                        skill.priority === 'high' ? 'bg-red-100 text-red-700' : 'bg-yellow-100 text-yellow-700'
-                      }`}>{skill.priority}</span>
+              <AnimatedContent distance={14} delay={0.1}>
+                <SpotlightCard
+                  spotlightColor="rgba(244, 63, 94, 0.09)"
+                  className="h-full bg-white rounded-2xl shadow-sm border border-rose-200/80 p-5"
+                >
+                  <h3 className="flex items-center gap-2 text-base font-bold text-rose-700 mb-4">
+                    <FaTimesCircle /> Missing ({gapAnalysis.missingSkills?.length || 0})
+                  </h3>
+                  {gapAnalysis.missingSkills?.length > 0 ? (
+                    <div className="space-y-2">
+                      {gapAnalysis.missingSkills.map((skill, i) => (
+                        <div key={i} className="flex items-center gap-2 rounded-lg bg-rose-50/60 border border-rose-100 px-3 py-2 text-sm">
+                          <span className={`w-2 h-2 rounded-full shrink-0 ${skill.priority === 'high' ? 'bg-rose-500' : 'bg-amber-400'}`} />
+                          <span className="font-medium text-slate-800 truncate">{skill.name}</span>
+                          <span className={`text-[10px] font-bold uppercase ml-auto px-2 py-0.5 rounded-full shrink-0 ${
+                            skill.priority === 'high' ? 'bg-rose-100 text-rose-700' : 'bg-amber-100 text-amber-700'
+                          }`}>{skill.priority}</span>
+                        </div>
+                      ))}
                     </div>
-                  ))}
-                </div>
-              </div>
-              
+                  ) : (
+                    <p className="text-xs text-slate-400">No missing skills found!</p>
+                  )}
+                </SpotlightCard>
+              </AnimatedContent>
+
               {/* Weak */}
-              <div className="bg-white rounded-2xl shadow-lg p-6">
-                <h3 className="flex items-center gap-2 text-lg font-bold text-yellow-700 mb-4">
-                  <FaExclamationTriangle /> Needs Work ({gapAnalysis.weakSkills?.length || 0})
-                </h3>
-                <div className="space-y-2">
-                  {gapAnalysis.weakSkills?.map((skill, i) => (
-                    <div key={i} className="text-sm">
-                      <div className="flex items-center gap-2">
-                        <span className="w-2 h-2 rounded-full bg-yellow-500" />
-                        <span className="font-medium">{skill.name}</span>
-                      </div>
-                      <p className="text-xs text-gray-500 ml-4">
-                        {skill.currentLevel} → {skill.requiredLevel}
-                      </p>
+              <AnimatedContent distance={14} delay={0.14}>
+                <SpotlightCard
+                  spotlightColor="rgba(245, 158, 11, 0.09)"
+                  className="h-full bg-white rounded-2xl shadow-sm border border-amber-200/80 p-5"
+                >
+                  <h3 className="flex items-center gap-2 text-base font-bold text-amber-700 mb-4">
+                    <FaExclamationTriangle /> Needs Work ({gapAnalysis.weakSkills?.length || 0})
+                  </h3>
+                  {gapAnalysis.weakSkills?.length > 0 ? (
+                    <div className="space-y-2">
+                      {gapAnalysis.weakSkills.map((skill, i) => (
+                        <div key={i} className="rounded-lg bg-amber-50/60 border border-amber-100 px-3 py-2 text-sm">
+                          <div className="flex items-center gap-2">
+                            <span className="w-2 h-2 rounded-full bg-amber-500 shrink-0" />
+                            <span className="font-medium text-slate-800">{skill.name}</span>
+                          </div>
+                          <p className="text-xs text-amber-800/80 ml-4 mt-0.5">
+                            {skill.currentLevel} → {skill.requiredLevel}
+                          </p>
+                        </div>
+                      ))}
                     </div>
-                  ))}
-                </div>
-              </div>
+                  ) : (
+                    <p className="text-xs text-slate-400">No partial-match skills flagged.</p>
+                  )}
+                </SpotlightCard>
+              </AnimatedContent>
             </div>
-            
+
             {/* Recommendations */}
             {(() => {
               const recs = Array.isArray(gapAnalysis.recommendations)
@@ -598,119 +756,113 @@ const SkillGapAnalyzer = () => {
                   ? [gapAnalysis.recommendations]
                   : [];
               return recs.length > 0 ? (
-                <div className="bg-blue-50 rounded-2xl p-6 border border-blue-200">
-                  <h3 className="font-bold text-blue-800 mb-3">💡 Recommendations</h3>
-                  <ul className="space-y-2">
-                    {recs.map((rec, i) => (
-                      <li key={i} className="flex items-start gap-2 text-sm text-blue-700">
-                        <span className="mt-1">•</span>
+                <div className="bg-sky-50/80 rounded-2xl p-6 border border-sky-200/80">
+                  <h3 className="font-bold text-sky-900 mb-3 text-base">💡 Recommendations</h3>
+                  <AnimatedList
+                    items={recs}
+                    className="space-y-2"
+                    renderItem={(rec) => (
+                      <div className="flex items-start gap-2.5 rounded-xl bg-white px-3.5 py-2.5 text-sm text-slate-700 border border-sky-100 shadow-xs">
+                        <span className="mt-1.5 h-1.5 w-1.5 rounded-full bg-sky-500 shrink-0" />
                         <span>{typeof rec === 'string' ? rec : rec.text || JSON.stringify(rec)}</span>
-                      </li>
-                    ))}
-                  </ul>
+                      </div>
+                    )}
+                  />
                 </div>
               ) : null;
             })()}
-            
-            {/* Auto-Tailor Resume Button (Inserted Before Roadmap) */}
-            <div className="bg-gradient-to-r from-purple-50 to-indigo-50 border border-indigo-100 rounded-2xl p-6 shadow-sm mb-6 mt-4">
+
+            {/* Auto-Tailor Resume Card */}
+            <SpotlightCard
+              spotlightColor="rgba(147, 51, 234, 0.1)"
+              className="bg-gradient-to-r from-indigo-50/90 via-white to-purple-50/90 border border-indigo-200/80 rounded-2xl p-6 shadow-sm"
+            >
               <div className="flex flex-col md:flex-row items-center justify-between gap-6">
                 <div className="flex-1">
-                  <h3 className="text-xl font-bold flex items-center gap-2 text-indigo-900 mb-2">
+                  <h3 className="text-lg font-bold flex items-center gap-2 text-indigo-950 mb-1.5">
                     <FaMagic className="text-purple-500" />
                     Auto-Tailor Your Resume
                   </h3>
-                  <p className="text-gray-600 text-sm">
-                    Let our advanced AI rewrite your resume's summary and experience blurbs to perfectly align with this specific Job Description. It will seamlessly insert missing tracked skills like <span className="font-semibold text-indigo-600">{gapAnalysis.missingSkills?.[0]?.name || "those"}</span> where appropriate.
+                  <p className="text-slate-600 text-sm leading-relaxed">
+                    Run our 5-agent pipeline to align your summary and experience bullets with this JD — highlighting gaps like{' '}
+                    <span className="font-semibold text-indigo-700">{gapAnalysis.missingSkills?.[0]?.name || 'key skills'}</span>{' '}
+                    while strictly protecting your personal info.
                   </p>
                 </div>
-                <button
-                  onClick={handleAutoTailor}
-                  disabled={tailorReq.isLoading}
-                  className={`py-3 px-6 rounded-xl font-bold text-white shadow-md transition-all flex items-center gap-2 flex-shrink-0 ${
-                    tailorReq.isLoading
-                      ? 'bg-gray-400 cursor-not-allowed'
-                      : 'bg-indigo-600 hover:bg-indigo-700 shadow-indigo-500/30 hover:shadow-lg'
-                  }`}
-                >
-                  {tailorReq.isLoading ? (
-                    <>
-                      <FaSpinner className="animate-spin" />
-                      Tailoring...
-                    </>
-                  ) : (
-                    <>
-                      <FaEdit />
-                      Apply Tailored Resume
-                    </>
-                  )}
-                </button>
+                <ClickSpark sparkColor="#7c3aed" sparkCount={8} className="shrink-0 w-full md:w-auto">
+                  <button
+                    type="button"
+                    onClick={handleAutoTailor}
+                    disabled={tailorReq.isLoading}
+                    className={`w-full md:w-auto py-3 px-6 rounded-xl font-bold text-sm text-white shadow-md transition-all flex items-center justify-center gap-2 ${
+                      tailorReq.isLoading
+                        ? 'bg-slate-400 cursor-not-allowed'
+                        : 'bg-indigo-600 hover:bg-indigo-700 shadow-indigo-500/25 hover:shadow-lg'
+                    }`}
+                  >
+                    {tailorReq.isLoading ? (
+                      <>
+                        <FaSpinner className="animate-spin" />
+                        Tailoring...
+                      </>
+                    ) : (
+                      <>
+                        <FaEdit />
+                        Apply Tailored Resume
+                      </>
+                    )}
+                  </button>
+                </ClickSpark>
               </div>
-            </div>
+            </SpotlightCard>
 
-            {/* Generate Roadmap Button - Smooth satisfying animation */}
-            <button
-              onClick={() => setStep('profile')}
-              className="w-full py-4 text-lg font-bold flex items-center justify-center gap-2 rounded-xl text-white
-                bg-gradient-to-r from-primary-500 via-indigo-500 to-purple-500
-                relative overflow-hidden group"
-              style={{
-                transition: 'all 0.4s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.3s ease',
-                boxShadow: '0 4px 20px rgba(99, 102, 241, 0.4)'
-              }}
-              onMouseEnter={(e) => {
-                e.currentTarget.style.filter = 'brightness(1.1)'
-                e.currentTarget.style.boxShadow = '0 8px 30px rgba(99, 102, 241, 0.6)'
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.filter = 'brightness(1)'
-                e.currentTarget.style.boxShadow = '0 4px 20px rgba(99, 102, 241, 0.4)'
-              }}
-              onMouseDown={(e) => {
-                e.currentTarget.style.filter = 'brightness(0.85) saturate(1.2)'
-                e.currentTarget.style.boxShadow = '0 2px 15px rgba(168, 85, 247, 0.7)'
-              }}
-              onMouseUp={(e) => {
-                e.currentTarget.style.filter = 'brightness(1.1)'
-                e.currentTarget.style.boxShadow = '0 8px 30px rgba(99, 102, 241, 0.6)'
-              }}
-            >
-              {/* Shimmer effect */}
-              <span className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent 
-                -translate-x-full group-hover:translate-x-full transition-transform duration-700 ease-out" />
-              <FaRocket className="relative z-10" /> 
-              <span className="relative z-10">Generate Practice Roadmap</span>
-            </button>
+            {/* Generate Roadmap Button */}
+            <ClickSpark sparkColor="#6366f1" sparkCount={12} sparkRadius={30} className="w-full">
+              <Magnet magnetStrength={0.1} className="w-full">
+                <button
+                  type="button"
+                  onClick={() => setStep('profile')}
+                  className="w-full py-4 text-base sm:text-lg font-bold flex items-center justify-center gap-2.5 rounded-xl text-white bg-gradient-to-r from-sky-600 via-indigo-600 to-purple-600 hover:from-sky-700 hover:via-indigo-700 hover:to-purple-700 shadow-lg shadow-indigo-500/30 hover:shadow-xl transition-all"
+                >
+                  <FaRocket />
+                  <span>Generate Practice Roadmap</span>
+                </button>
+              </Magnet>
+            </ClickSpark>
           </div>
         )}
 
         {/* Step: Learner Profile */}
         {step === 'profile' && (
           <div className="max-w-2xl mx-auto space-y-6">
-            <div className="text-center mb-8">
-              <h2 className="text-3xl font-bold text-gray-900 mb-2">
+            <div className="text-center mb-4">
+              <h2 className="text-3xl font-bold text-slate-900 mb-1.5">
                 Customize Your Roadmap
               </h2>
-              <p className="text-gray-600">
-                Tell us about your learning preferences
+              <p className="text-sm text-slate-600">
+                Tell us about your pace and preferences so we can schedule your prep
               </p>
             </div>
-            
-            <div className="bg-white rounded-2xl shadow-lg p-6 space-y-6">
+
+            <SpotlightCard
+              spotlightColor="rgba(14, 165, 233, 0.07)"
+              className="bg-white rounded-2xl shadow-lg shadow-slate-200/60 border border-slate-200/80 p-6 sm:p-7 space-y-6"
+            >
               {/* Hours per day */}
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-3">
+                <label className="block text-xs font-bold uppercase tracking-wide text-slate-500 mb-2.5">
                   🕐 Available Time (hours/day)
                 </label>
                 <div className="grid grid-cols-4 gap-2">
                   {[1, 2, 4, 6].map(h => (
                     <button
+                      type="button"
                       key={h}
                       onClick={() => setLearnerProfile(p => ({ ...p, hoursPerDay: h }))}
-                      className={`py-3 rounded-xl font-medium transition-all ${
-                        learnerProfile.hoursPerDay === h 
-                          ? 'bg-primary-500 text-white' 
-                          : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                      className={`py-2.5 rounded-xl text-sm font-semibold border transition-all ${
+                        learnerProfile.hoursPerDay === h
+                          ? 'bg-sky-600 border-sky-600 text-white shadow-sm'
+                          : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
                       }`}
                     >
                       {h} hr{h > 1 ? 's' : ''}
@@ -718,21 +870,22 @@ const SkillGapAnalyzer = () => {
                   ))}
                 </div>
               </div>
-              
+
               {/* Learning Speed */}
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-3">
+                <label className="block text-xs font-bold uppercase tracking-wide text-slate-500 mb-2.5">
                   📈 Learning Speed
                 </label>
                 <div className="grid grid-cols-3 gap-2">
                   {['slow', 'moderate', 'fast'].map(speed => (
                     <button
+                      type="button"
                       key={speed}
                       onClick={() => setLearnerProfile(p => ({ ...p, learningSpeed: speed }))}
-                      className={`py-3 rounded-xl font-medium capitalize transition-all ${
-                        learnerProfile.learningSpeed === speed 
-                          ? 'bg-primary-500 text-white' 
-                          : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                      className={`py-2.5 rounded-xl text-sm font-semibold border capitalize transition-all ${
+                        learnerProfile.learningSpeed === speed
+                          ? 'bg-sky-600 border-sky-600 text-white shadow-sm'
+                          : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
                       }`}
                     >
                       {speed}
@@ -740,35 +893,36 @@ const SkillGapAnalyzer = () => {
                   ))}
                 </div>
               </div>
-              
+
               {/* Target Days */}
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-3">
+                <label className="block text-xs font-bold uppercase tracking-wide text-slate-500 mb-2.5">
                   🎯 Target Timeline
                 </label>
                 <div className="grid grid-cols-4 gap-2">
                   {[14, 30, 60, 90].map(days => (
                     <button
+                      type="button"
                       key={days}
                       onClick={() => setLearnerProfile(p => ({ ...p, targetDays: days }))}
-                      className={`py-3 rounded-xl font-medium transition-all ${
-                        learnerProfile.targetDays === days 
-                          ? 'bg-primary-500 text-white' 
-                          : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                      className={`py-2.5 rounded-xl text-sm font-semibold border transition-all ${
+                        learnerProfile.targetDays === days
+                          ? 'bg-sky-600 border-sky-600 text-white shadow-sm'
+                          : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
                       }`}
                     >
-                      {days < 30 ? `${days} days` : `${days/30} mo`}
+                      {days < 30 ? `${days} days` : `${days / 30} mo`}
                     </button>
                   ))}
                 </div>
               </div>
-              
+
               {/* Preferred Style */}
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-3">
+                <label className="block text-xs font-bold uppercase tracking-wide text-slate-500 mb-2.5">
                   📚 Preferred Learning Style
                 </label>
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid grid-cols-2 gap-2.5">
                   {[
                     { value: 'video', label: '🎥 Video + Practice' },
                     { value: 'reading', label: '📖 Reading + Practice' },
@@ -776,12 +930,13 @@ const SkillGapAnalyzer = () => {
                     { value: 'mixed', label: '🔀 Mix of Everything' }
                   ].map(style => (
                     <button
+                      type="button"
                       key={style.value}
                       onClick={() => setLearnerProfile(p => ({ ...p, preferredStyle: style.value }))}
-                      className={`py-3 rounded-xl font-medium transition-all ${
-                        learnerProfile.preferredStyle === style.value 
-                          ? 'bg-primary-500 text-white' 
-                          : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                      className={`py-3 px-3 rounded-xl text-sm font-semibold border transition-all ${
+                        learnerProfile.preferredStyle === style.value
+                          ? 'bg-sky-600 border-sky-600 text-white shadow-sm'
+                          : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
                       }`}
                     >
                       {style.label}
@@ -789,14 +944,14 @@ const SkillGapAnalyzer = () => {
                   ))}
                 </div>
               </div>
-              
-              {/* Preferred Languages for Videos - Multi-select */}
+
+              {/* Preferred Languages */}
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-3">
+                <label className="block text-xs font-bold uppercase tracking-wide text-slate-500 mb-1">
                   🌐 Video Language Preferences
                 </label>
-                <p className="text-xs text-gray-500 mb-2">
-                  Select all languages you're comfortable with (multiple allowed)
+                <p className="text-xs text-slate-500 mb-2.5">
+                  Select all languages you&apos;re comfortable with (multiple allowed)
                 </p>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                   {[
@@ -813,10 +968,10 @@ const SkillGapAnalyzer = () => {
                     return (
                       <label
                         key={lang.value}
-                        className={`flex items-center gap-2 p-3 rounded-xl cursor-pointer transition-all border-2 ${
-                          isSelected 
-                            ? 'bg-primary-50 border-primary-500 text-primary-700' 
-                            : 'bg-gray-50 border-transparent hover:bg-gray-100 text-gray-700'
+                        className={`flex items-center gap-2 px-3 py-2.5 rounded-xl cursor-pointer transition-all border ${
+                          isSelected
+                            ? 'bg-sky-50 border-sky-400 text-sky-800 shadow-xs'
+                            : 'bg-slate-50 border-slate-200 hover:bg-slate-100 text-slate-700'
                         }`}
                       >
                         <input
@@ -826,382 +981,415 @@ const SkillGapAnalyzer = () => {
                             setLearnerProfile(p => {
                               const current = p.preferredLanguages || ['english']
                               if (current.includes(lang.value)) {
-                                // Remove (but keep at least one)
                                 const filtered = current.filter(l => l !== lang.value)
                                 return { ...p, preferredLanguages: filtered.length > 0 ? filtered : ['english'] }
                               } else {
-                                // Add
                                 return { ...p, preferredLanguages: [...current, lang.value] }
                               }
                             })
                           }}
-                          className="w-4 h-4 text-primary-500 rounded focus:ring-primary-500"
+                          className="w-3.5 h-3.5 accent-sky-600 rounded"
                         />
-                        <span className="text-lg">{lang.flag}</span>
-                        <span className="text-sm font-medium">{lang.label}</span>
+                        <span className="text-base">{lang.flag}</span>
+                        <span className="text-xs font-semibold">{lang.label}</span>
                       </label>
                     )
                   })}
                 </div>
                 {learnerProfile.preferredLanguages?.length > 1 && (
-                  <p className="text-xs text-primary-600 mt-2">
+                  <p className="text-xs text-sky-600 font-medium mt-2">
                     ✨ Videos from {learnerProfile.preferredLanguages.length} language communities will be suggested
                   </p>
                 )}
               </div>
-            </div>
-            
-            <div className="flex gap-4">
+            </SpotlightCard>
+
+            <div className="flex gap-3">
               <button
+                type="button"
                 onClick={() => setStep('report')}
-                className="flex-1 btn-secondary py-4"
+                className="flex-1 btn-secondary py-3.5 flex items-center justify-center gap-2"
               >
-                ← Back
+                <FaArrowLeft className="text-xs" /> Back
               </button>
-              <button
-                onClick={handleGenerateRoadmap}
-                className="flex-1 btn-primary py-4 font-bold flex items-center justify-center gap-2"
-              >
-                <FaRocket /> Generate Roadmap
-              </button>
+              <ClickSpark sparkColor="#0ea5e9" sparkCount={10} className="flex-1">
+                <button
+                  type="button"
+                  onClick={handleGenerateRoadmap}
+                  className="w-full btn-primary py-3.5 font-bold flex items-center justify-center gap-2"
+                >
+                  <FaRocket /> Generate Roadmap
+                </button>
+              </ClickSpark>
             </div>
           </div>
         )}
 
         {/* Step: Generating */}
         {step === 'generating' && (
-          <div className="max-w-xl mx-auto text-center py-12">
-            <div className="flex justify-center mb-8">
-              <BanterLoader />
-            </div>
-            <h2 className="text-2xl font-bold text-gray-900 mb-2">
-              Generating Your Roadmap
-            </h2>
-            <p className="text-gray-600 mb-8">{streamStatus}</p>
-            
-            {/* Progress Bar with Percentage */}
-            <div className="mb-8">
-              <div className="flex justify-between items-center mb-2">
-                <span className="text-sm font-medium text-gray-600">Progress</span>
-                <span className="text-lg font-bold text-primary-600">{Math.round(streamProgress)}%</span>
+          <AnimatedContent distance={12} duration={0.3}>
+            <div className="max-w-xl mx-auto bg-white rounded-2xl shadow-lg border border-slate-200/80 p-8 sm:p-10 text-center my-6">
+              <div className="flex justify-center mb-6">
+                <BanterLoader />
               </div>
-              <div className="w-full bg-gray-200 rounded-full h-4 overflow-hidden relative">
-                <div 
-                  className="h-full bg-gradient-to-r from-primary-500 via-indigo-500 to-purple-500 rounded-full transition-all duration-500 ease-out"
-                  style={{ width: `${streamProgress}%` }}
+              <h2 className="text-2xl font-bold text-slate-900 mb-1.5">
+                <ShinyText text="Generating Your Roadmap" speed={3.2} />
+              </h2>
+              <p className="text-sm text-slate-600 mb-7">{streamStatus || 'Building week-by-week plan...'}</p>
+
+              {/* Progress Bar */}
+              <div className="mb-7">
+                <div className="flex justify-between items-center mb-2">
+                  <span className="text-xs font-semibold text-slate-500 uppercase tracking-wide">Progress</span>
+                  <span className="text-lg font-bold text-sky-600 tabular-nums">{Math.round(streamProgress)}%</span>
+                </div>
+                <div className="w-full bg-slate-200 rounded-full h-3.5 overflow-hidden relative">
+                  <div
+                    className="h-full bg-gradient-to-r from-sky-500 via-indigo-500 to-purple-500 rounded-full transition-all duration-500 ease-out"
+                    style={{ width: `${Math.min(100, Math.max(0, streamProgress))}%` }}
+                  />
+                  <Motion.div
+                    aria-hidden="true"
+                    animate={{ x: ['-100%', '200%'] }}
+                    transition={{ repeat: Infinity, duration: 1.8, ease: 'linear' }}
+                    className="absolute inset-y-0 w-1/3 bg-gradient-to-r from-transparent via-white/40 to-transparent"
+                  />
+                </div>
+              </div>
+
+              {/* Weeks Preview */}
+              {weeks.length > 0 && (
+                <AnimatedList
+                  items={weeks}
+                  className="text-left space-y-2"
+                  renderItem={(week) => (
+                    <div className="flex items-center gap-3 p-3 bg-emerald-50/60 border border-emerald-200/80 rounded-xl text-sm">
+                      <FaCheckCircle className="text-emerald-500 shrink-0" />
+                      <span className="font-medium text-slate-800">Week {week.weekNumber}: {week.focus}</span>
+                    </div>
+                  )}
                 />
-                {/* Shimmer effect on progress bar */}
-                <div 
-                  className="absolute inset-0 bg-gradient-to-r from-transparent via-white/30 to-transparent animate-shimmer"
-                  style={{ 
-                    backgroundSize: '200% 100%',
-                    animation: 'shimmer 2s infinite linear'
-                  }}
-                />
-              </div>
+              )}
             </div>
-            
-            {/* Weeks Preview */}
-            {weeks.length > 0 && (
-              <div className="text-left space-y-2">
-                {weeks.map((week, i) => (
-                  <div key={i} className="flex items-center gap-3 p-3 bg-white rounded-lg shadow-sm">
-                    <FaCheckCircle className="text-green-500" />
-                    <span className="font-medium">Week {week.weekNumber}: {week.focus}</span>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
+          </AnimatedContent>
         )}
 
         {/* Step: Roadmap */}
         {step === 'roadmap' && roadmap && (
           <div className="space-y-6">
             {/* Header */}
-            <div className="bg-white rounded-2xl shadow-lg p-6">
-              <div className="flex items-start justify-between">
+            <SpotlightCard
+              spotlightColor="rgba(14, 165, 233, 0.08)"
+              className="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-6"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-4">
                 <div>
-                  <h2 className="text-2xl font-bold text-gray-900 mb-2">
+                  <h2 className="text-2xl font-bold text-slate-900 mb-1">
                     🗺️ Your Practice Roadmap
                   </h2>
-                  <p className="text-gray-600">
+                  <p className="text-sm text-slate-600">
                     {roadmap.targetJob} • {roadmap.totalWeeks} weeks • ~{roadmap.totalHours} hours
                   </p>
                 </div>
-                <div className="text-right">
-                  <p className="text-3xl font-bold text-primary-600">{roadmap.totalWeeks}</p>
-                  <p className="text-sm text-gray-500">weeks</p>
+                <div className="flex items-baseline gap-1.5 rounded-xl bg-sky-50 border border-sky-200 px-4 py-2">
+                  <span className="text-3xl font-bold text-sky-700 tabular-nums">
+                    <CountUp to={roadmap.totalWeeks || 0} duration={0.7} />
+                  </span>
+                  <span className="text-xs font-semibold text-sky-600 uppercase">weeks</span>
                 </div>
               </div>
-            </div>
-            
+            </SpotlightCard>
+
             {/* Weeks */}
             <div className="space-y-4">
               {roadmap.weeks?.map((week, i) => (
-                <div key={i} className="bg-white rounded-2xl shadow-lg overflow-hidden">
-                  <div className="bg-gradient-to-r from-primary-500 to-indigo-500 text-white p-4">
-                    <h3 className="text-lg font-bold">Week {week.weekNumber}: {week.focus}</h3>
-                    <p className="text-sm opacity-80">{week.totalHours} hours • {week.skills?.join(', ')}</p>
-                  </div>
-                  
-                  <div className="p-6 grid md:grid-cols-2 gap-6">
-                    {/* Learn */}
-                    <div>
-                      <h4 className="font-bold text-gray-800 mb-3 flex items-center gap-2">
-                        📚 Learn ({week.learn?.hours} hrs)
-                      </h4>
-                      <ul className="space-y-1 text-sm text-gray-600">
-                        {week.learn?.topics?.map((topic, j) => (
-                          <li key={j} className="flex items-start gap-2">
-                            <span className="text-primary-500">•</span>
-                            <span>{topic}</span>
-                          </li>
-                        ))}
-                      </ul>
-                      
-                      {/* Resources - Handle both old array format and new object format */}
-                      {week.learn?.resources && (
-                        <div className="mt-4 space-y-3">
-                          {/* NEW FORMAT: Object with videos/docs/courses */}
-                          {week.learn.resources.videos?.length > 0 && (
-                            <div>
-                              <p className="text-xs font-medium text-gray-500 uppercase mb-2">
-                                📺 Videos ({week.learn.resources.videos.length})
-                              </p>
-                              <div className="space-y-2 max-h-48 overflow-y-auto">
-                                {week.learn.resources.videos.map((vid, j) => (
-                                  <a 
-                                    key={j}
-                                    href={vid.url}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="block p-2 bg-gray-50 rounded-lg text-sm hover:bg-gray-100 transition"
-                                  >
-                                    <div className="flex items-start gap-2">
-                                      <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${
-                                        vid.level === 'beginner' ? 'bg-green-100 text-green-700' :
-                                        vid.level === 'intermediate' ? 'bg-yellow-100 text-yellow-700' :
-                                        'bg-red-100 text-red-700'
-                                      }`}>
-                                        {vid.level || 'video'}
-                                      </span>
-                                      <div className="flex-1 min-w-0">
-                                        <p className="font-medium text-primary-600 truncate">{vid.title}</p>
-                                        <p className="text-xs text-gray-500">
-                                          {vid.channel && `${vid.channel} • `}{vid.duration}{vid.views && ` • ${vid.views}`}
-                                        </p>
-                                      </div>
-                                    </div>
-                                  </a>
-                                ))}
-                              </div>
-                            </div>
-                          )}
-                          
-                          {/* Docs & Courses Row (New Format) */}
-                          {(week.learn.resources.docs?.length > 0 || week.learn.resources.courses?.length > 0) && (
-                            <div className="flex gap-4 flex-wrap">
-                              {week.learn.resources.docs?.length > 0 && (
-                                <div className="flex-1 min-w-32">
-                                  <p className="text-xs font-medium text-gray-500 uppercase mb-1">📄 Docs</p>
-                                  {week.learn.resources.docs.slice(0, 2).map((doc, j) => (
-                                    <a 
-                                      key={j}
-                                      href={doc.url}
-                                      target="_blank"
-                                      rel="noopener noreferrer"
-                                      className="block text-xs text-primary-600 hover:underline truncate"
-                                    >
-                                      {doc.title}
-                                    </a>
-                                  ))}
-                                </div>
-                              )}
-                              {week.learn.resources.courses?.length > 0 && (
-                                <div className="flex-1 min-w-32">
-                                  <p className="text-xs font-medium text-gray-500 uppercase mb-1">🎓 Courses</p>
-                                  {week.learn.resources.courses.slice(0, 2).map((course, j) => (
-                                    <a 
-                                      key={j}
-                                      href={course.url}
-                                      target="_blank"
-                                      rel="noopener noreferrer"
-                                      className="block text-xs text-primary-600 hover:underline truncate"
-                                    >
-                                      {course.title} {course.platform && `(${course.platform})`}
-                                    </a>
-                                  ))}
-                                </div>
-                              )}
-                            </div>
-                          )}
-                          
-                          {/* OLD FORMAT: Array of resources */}
-                          {Array.isArray(week.learn.resources) && week.learn.resources.length > 0 && (
-                            <div>
-                              <p className="text-xs font-medium text-gray-500 uppercase mb-2">📚 Resources</p>
-                              <div className="space-y-2">
-                                {week.learn.resources.map((res, j) => (
-                                  <a 
-                                    key={j}
-                                    href={res.url}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="block p-2 bg-gray-50 rounded-lg text-sm hover:bg-gray-100 transition"
-                                  >
-                                    <div className="flex items-start gap-2">
-                                      <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${
-                                        res.type === 'video' ? 'bg-red-100 text-red-700' :
-                                        res.type === 'docs' ? 'bg-blue-100 text-blue-700' :
-                                        'bg-purple-100 text-purple-700'
-                                      }`}>
-                                        {res.type || 'link'}
-                                      </span>
-                                      <div className="flex-1 min-w-0">
-                                        <p className="font-medium text-primary-600 truncate">{res.title}</p>
-                                        {(res.views || res.duration) && (
-                                          <p className="text-xs text-gray-500">
-                                            {res.duration}{res.views && ` • ${res.views}`}
-                                          </p>
-                                        )}
-                                      </div>
-                                    </div>
-                                  </a>
-                                ))}
-                              </div>
-                            </div>
-                          )}
-                        </div>
-                      )}
+                <AnimatedContent key={i} trigger="inView" delay={Math.min(i * 0.05, 0.25)} distance={14}>
+                  <div className="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
+                    <div className="bg-gradient-to-r from-sky-600 to-indigo-600 text-white px-6 py-4">
+                      <h3 className="text-lg font-bold">Week {week.weekNumber}: {week.focus}</h3>
+                      <p className="text-xs text-sky-100 mt-0.5">{week.totalHours} hours • {week.skills?.join(', ')}</p>
                     </div>
-                    
-                    {/* Practice */}
-                    <div>
-                      <h4 className="font-bold text-gray-800 mb-3 flex items-center gap-2">
-                        🛠️ Practice ({week.practice?.hours} hrs)
-                      </h4>
-                      <div className="space-y-3">
-                        {week.practice?.projects?.map((project, j) => (
-                          <div key={j} className="p-3 bg-gray-50 rounded-lg border-l-4 border-primary-500">
-                            <p className="font-medium text-gray-800">{project.name}</p>
-                            <p className="text-xs text-gray-500 mt-1">{project.description}</p>
-                            {project.expectedErrors?.length > 0 && (
-                              <p className="text-xs text-red-500 mt-2 flex items-center gap-1">
-                                <FaExclamationTriangle className="flex-shrink-0" /> Expected: {project.expectedErrors.slice(0, 2).join(', ')}
-                              </p>
+
+                    <div className="p-6 grid md:grid-cols-2 gap-6">
+                      {/* Learn */}
+                      <div>
+                        <h4 className="font-bold text-sm text-slate-800 mb-3 flex items-center gap-2">
+                          📚 Learn ({week.learn?.hours} hrs)
+                        </h4>
+                        <ul className="space-y-1.5 text-sm text-slate-600">
+                          {week.learn?.topics?.map((topic, j) => (
+                            <li key={j} className="flex items-start gap-2">
+                              <span className="mt-2 h-1.5 w-1.5 rounded-full bg-sky-500 shrink-0" />
+                              <span>{topic}</span>
+                            </li>
+                          ))}
+                        </ul>
+
+                        {week.learn?.resources && (
+                          <div className="mt-4 space-y-3">
+                            {week.learn.resources.videos?.length > 0 && (
+                              <div>
+                                <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wide mb-2">
+                                  📺 Videos ({week.learn.resources.videos.length})
+                                </p>
+                                <div className="space-y-2 max-h-48 overflow-y-auto pr-1">
+                                  {week.learn.resources.videos.map((vid, j) => (
+                                    <a
+                                      key={j}
+                                      href={vid.url}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      className="block p-2.5 bg-slate-50 border border-slate-200/70 rounded-xl text-sm hover:bg-sky-50/50 hover:border-sky-200 transition"
+                                    >
+                                      <div className="flex items-start gap-2">
+                                        <span className={`text-[10px] px-2 py-0.5 rounded-full font-bold uppercase shrink-0 ${
+                                          vid.level === 'beginner' ? 'bg-emerald-100 text-emerald-700' :
+                                          vid.level === 'intermediate' ? 'bg-amber-100 text-amber-700' :
+                                          'bg-rose-100 text-rose-700'
+                                        }`}>
+                                          {vid.level || 'video'}
+                                        </span>
+                                        <div className="flex-1 min-w-0">
+                                          <p className="font-semibold text-xs text-sky-700 truncate">{vid.title}</p>
+                                          <p className="text-[11px] text-slate-500 mt-0.5">
+                                            {vid.channel && `${vid.channel} • `}{vid.duration}{vid.views && ` • ${vid.views}`}
+                                          </p>
+                                        </div>
+                                      </div>
+                                    </a>
+                                  ))}
+                                </div>
+                              </div>
+                            )}
+
+                            {(week.learn.resources.docs?.length > 0 || week.learn.resources.courses?.length > 0) && (
+                              <div className="flex gap-4 flex-wrap">
+                                {week.learn.resources.docs?.length > 0 && (
+                                  <div className="flex-1 min-w-32">
+                                    <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wide mb-1">📄 Docs</p>
+                                    {week.learn.resources.docs.slice(0, 2).map((doc, j) => (
+                                      <a
+                                        key={j}
+                                        href={doc.url}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="block text-xs text-sky-600 hover:underline truncate"
+                                      >
+                                        {doc.title}
+                                      </a>
+                                    ))}
+                                  </div>
+                                )}
+                                {week.learn.resources.courses?.length > 0 && (
+                                  <div className="flex-1 min-w-32">
+                                    <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wide mb-1">🎓 Courses</p>
+                                    {week.learn.resources.courses.slice(0, 2).map((course, j) => (
+                                      <a
+                                        key={j}
+                                        href={course.url}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="block text-xs text-sky-600 hover:underline truncate"
+                                      >
+                                        {course.title} {course.platform && `(${course.platform})`}
+                                      </a>
+                                    ))}
+                                  </div>
+                                )}
+                              </div>
+                            )}
+
+                            {Array.isArray(week.learn.resources) && week.learn.resources.length > 0 && (
+                              <div>
+                                <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wide mb-2">📚 Resources</p>
+                                <div className="space-y-2">
+                                  {week.learn.resources.map((res, j) => (
+                                    <a
+                                      key={j}
+                                      href={res.url}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      className="block p-2.5 bg-slate-50 border border-slate-200/70 rounded-xl text-sm hover:bg-sky-50/50 hover:border-sky-200 transition"
+                                    >
+                                      <div className="flex items-start gap-2">
+                                        <span className={`text-[10px] px-2 py-0.5 rounded-full font-bold uppercase shrink-0 ${
+                                          res.type === 'video' ? 'bg-rose-100 text-rose-700' :
+                                          res.type === 'docs' ? 'bg-sky-100 text-sky-700' :
+                                          'bg-purple-100 text-purple-700'
+                                        }`}>
+                                          {res.type || 'link'}
+                                        </span>
+                                        <div className="flex-1 min-w-0">
+                                          <p className="font-semibold text-xs text-sky-700 truncate">{res.title}</p>
+                                          {(res.views || res.duration) && (
+                                            <p className="text-[11px] text-slate-500 mt-0.5">
+                                              {res.duration}{res.views && ` • ${res.views}`}
+                                            </p>
+                                          )}
+                                        </div>
+                                      </div>
+                                    </a>
+                                  ))}
+                                </div>
+                              </div>
                             )}
                           </div>
-                        ))}
+                        )}
+                      </div>
+
+                      {/* Practice */}
+                      <div>
+                        <h4 className="font-bold text-sm text-slate-800 mb-3 flex items-center gap-2">
+                          🛠️ Practice ({week.practice?.hours} hrs)
+                        </h4>
+                        <div className="space-y-3">
+                          {week.practice?.projects?.map((project, j) => (
+                            <div key={j} className="p-3.5 bg-slate-50 rounded-xl border border-slate-200/70 border-l-4 border-l-sky-500">
+                              <p className="font-semibold text-sm text-slate-800">{project.name}</p>
+                              <p className="text-xs text-slate-600 mt-1 leading-relaxed">{project.description}</p>
+                              {project.expectedErrors?.length > 0 && (
+                                <p className="text-xs text-rose-600 mt-2 flex items-center gap-1">
+                                  <FaExclamationTriangle className="flex-shrink-0 text-[11px]" /> Expected: {project.expectedErrors.slice(0, 2).join(', ')}
+                                </p>
+                              )}
+                            </div>
+                          ))}
+                        </div>
                       </div>
                     </div>
+
+                    {week.validation?.length > 0 && (
+                      <div className="px-6 pb-5 pt-2 border-t border-slate-100">
+                        <h4 className="font-bold text-xs uppercase tracking-wide text-slate-500 mb-2 flex items-center gap-1.5">
+                          <FaCheckCircle className="text-emerald-500" /> Validation Milestones
+                        </h4>
+                        <div className="flex flex-wrap gap-2">
+                          {week.validation.map((v, j) => (
+                            <span key={j} className="px-3 py-1 bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-medium rounded-full">
+                              {v}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    )}
                   </div>
-                  
-                  {/* Validation */}
-                  {week.validation?.length > 0 && (
-                    <div className="px-6 pb-6">
-                      <h4 className="font-bold text-gray-800 mb-2 flex items-center gap-1.5"><FaCheckCircle className="text-green-500" /> Validation</h4>
-                      <div className="flex flex-wrap gap-2">
-                        {week.validation.map((v, j) => (
-                          <span key={j} className="px-3 py-1 bg-green-50 text-green-700 text-sm rounded-full">
-                            {v}
-                          </span>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-                </div>
+                </AnimatedContent>
               ))}
             </div>
-            
+
             {/* Modification Chat */}
-            <div className="bg-white rounded-2xl shadow-lg p-6">
-              <h3 className="font-bold text-gray-800 mb-4 flex items-center gap-2">
-                <FaEdit /> Modify Your Roadmap
+            <div className="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-6 no-print">
+              <h3 className="font-bold text-slate-800 mb-3 flex items-center gap-2 text-base">
+                <FaEdit className="text-sky-500" /> Modify Your Roadmap
               </h3>
-              <div className="flex gap-3">
+              <div className="flex flex-col sm:flex-row gap-3">
                 <input
                   type="text"
                   value={modifyRequest}
                   onChange={(e) => setModifyRequest(e.target.value)}
                   placeholder="e.g., 'Push Kubernetes to week 2' or 'Make React harder'"
-                  className="flex-1 px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary-500"
+                  className="flex-1 px-4 py-2.5 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500 outline-none"
                   onKeyDown={(e) => e.key === 'Enter' && handleModifyRoadmap()}
                 />
                 <button
+                  type="button"
                   onClick={handleModifyRoadmap}
                   disabled={modifyReqAI.isLoading || !modifyRequest.trim()}
-                  className="btn-primary px-6 flex items-center gap-2"
+                  className="btn-primary px-6 py-2.5 flex items-center justify-center gap-2 text-sm font-semibold shrink-0"
                 >
-                  {modifyReqAI.isLoading ? <FaSpinner className="animate-spin" /> : <FaPaperPlane />}
+                  {modifyReqAI.isLoading ? <FaSpinner className="animate-spin" /> : <FaPaperPlane className="text-xs" />}
                   Apply
                 </button>
               </div>
-              <p className="text-xs text-gray-400 mt-2">
-                Examples: "I have less time", "Skip Docker, I know it", "Add more practice for React"
+              <p className="text-xs text-slate-400 mt-2">
+                Examples: &ldquo;I have less time&rdquo;, &ldquo;Skip Docker, I know it&rdquo;, &ldquo;Add more practice for React&rdquo;
               </p>
             </div>
-            
+
             {/* Actions */}
-            <div className="flex gap-4">
+            <div className="flex flex-col sm:flex-row gap-3 no-print">
               <button
+                type="button"
                 onClick={() => setStep('input')}
-                className="flex-1 btn-secondary py-4"
+                className="flex-1 btn-secondary py-3.5 flex items-center justify-center gap-2"
               >
-                Analyze Another JD
+                <FaRedo className="text-xs" /> Analyze Another JD
               </button>
               <button
+                type="button"
                 onClick={() => window.print()}
-                className="flex-1 btn-primary py-4"
+                className="flex-1 btn-primary py-3.5 flex items-center justify-center gap-2"
               >
-                📤 Export / Print
+                <FaPrint className="text-xs" /> Export / Print
               </button>
             </div>
           </div>
         )}
       </main>
-      
+
       {/* Exit Confirmation Modal */}
-      {showExitConfirm && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 animate-fade-in">
-            <div className="flex items-center justify-between mb-4">
-              <h3 className="text-xl font-bold text-gray-900 flex items-center gap-2">
-                <FaExclamationTriangle className="text-yellow-500" />
-                Leave Analysis?
-              </h3>
-              <button 
-                onClick={cancelExit}
-                className="p-2 hover:bg-gray-100 rounded-full transition"
-              >
-                <FaTimes className="text-gray-400" />
-              </button>
-            </div>
-            
-            <p className="text-gray-600 mb-6">
-              You have unsaved progress in your skill gap analysis. If you leave now, your 
-              {gapAnalysis && ' analysis results'}
-              {roadmap && ' and generated roadmap'}
-              {' '}will be lost.
-            </p>
-            
-            <div className="flex gap-3">
-              <button
-                onClick={cancelExit}
-                className="flex-1 py-3 px-4 bg-primary-500 text-white font-bold rounded-xl hover:bg-primary-600 transition"
-              >
-                Stay & Continue
-              </button>
-              <button
-                onClick={confirmExit}
-                className="flex-1 py-3 px-4 bg-gray-200 text-gray-700 font-medium rounded-xl hover:bg-gray-300 transition"
-              >
-                Leave Anyway
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <AnimatePresence>
+        {showExitConfirm && (
+          <Motion.div
+            key="exit-backdrop"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={(e) => { if (e.target === e.currentTarget) cancelExit() }}
+            className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-[100] flex items-center justify-center p-4 no-print"
+          >
+            <Motion.div
+              key="exit-dialog"
+              role="dialog"
+              aria-modal="true"
+              initial={{ opacity: 0, scale: 0.96, y: 12 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.96, y: 8 }}
+              transition={{ type: 'spring', damping: 28, stiffness: 320 }}
+              className="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-md w-full p-6"
+            >
+              <div className="flex items-center justify-between mb-3">
+                <h3 className="text-lg font-bold text-slate-900 flex items-center gap-2">
+                  <FaExclamationTriangle className="text-amber-500" />
+                  Leave Analysis?
+                </h3>
+                <button
+                  type="button"
+                  onClick={cancelExit}
+                  className="p-1.5 hover:bg-slate-100 rounded-lg transition text-slate-400 hover:text-slate-600"
+                  aria-label="Close modal"
+                >
+                  <FaTimes />
+                </button>
+              </div>
+
+              <p className="text-sm text-slate-600 mb-6 leading-relaxed">
+                You have unsaved progress in your skill gap analysis. If you leave now, your
+                {gapAnalysis && ' analysis results'}
+                {roadmap && ' and generated roadmap'}
+                {' '}will be lost.
+              </p>
+
+              <div className="flex gap-3">
+                <button
+                  type="button"
+                  onClick={cancelExit}
+                  className="flex-1 py-2.5 px-4 bg-sky-600 text-white text-sm font-bold rounded-xl hover:bg-sky-700 transition"
+                >
+                  Stay &amp; Continue
+                </button>
+                <button
+                  type="button"
+                  onClick={confirmExit}
+                  className="flex-1 py-2.5 px-4 bg-slate-100 text-slate-700 text-sm font-semibold rounded-xl hover:bg-slate-200 transition"
+                >
+                  Leave Anyway
+                </button>
+              </div>
+            </Motion.div>
+          </Motion.div>
+        )}
+      </AnimatePresence>
     </div>
     </>
   )

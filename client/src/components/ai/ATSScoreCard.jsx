@@ -1,6 +1,7 @@
 import React from 'react'
 import { buildStyles, CircularProgressbar } from 'react-circular-progressbar'
 import 'react-circular-progressbar/dist/styles.css'
+import { SpotlightCard, CountUp } from '../reactbits'
 
 /**
  * ATS Score Card Component
@@ -34,7 +35,10 @@ const ATSScoreCard = ({ score, breakdown, explanation }) => {
   ]
 
   return (
-    <div className="bg-white rounded-2xl shadow-lg p-6">
+    <SpotlightCard
+      spotlightColor="rgba(14, 165, 233, 0.08)"
+      className="bg-white rounded-2xl shadow-lg p-6 border border-gray-100"
+    >
       <h3 className="text-xl font-bold text-gray-800 mb-6">ATS Compatibility Score</h3>
       
       <div className="flex flex-col md:flex-row items-center gap-8">
@@ -65,7 +69,7 @@ const ATSScoreCard = ({ score, breakdown, explanation }) => {
                 <div className="flex justify-between text-sm mb-1">
                   <span className="text-gray-600">{component.label}</span>
                   <span className="font-medium">
-                    {component.value}/100 
+                    <CountUp to={component.value} duration={0.85} />/100 
                     <span className="text-gray-400 text-xs ml-1">({component.weight})</span>
                   </span>
                 </div>
@@ -90,7 +94,7 @@ const ATSScoreCard = ({ score, breakdown, explanation }) => {
           <p className="text-sm text-gray-600 whitespace-pre-line">{explanation}</p>
         </div>
       )}
-    </div>
+    </SpotlightCard>
   )
 }
 

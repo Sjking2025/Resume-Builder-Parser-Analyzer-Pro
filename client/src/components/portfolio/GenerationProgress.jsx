@@ -1,5 +1,6 @@
 import React from 'react'
 import { FaCheckCircle, FaSpinner } from 'react-icons/fa'
+import { ShinyText, AnimatedContent } from '../reactbits'
 
 /**
  * GenerationProgress - Shows real-time portfolio generation progress
@@ -18,15 +19,15 @@ const GenerationProgress = ({ progress, currentStatus, completedSections, curren
 
   return (
     <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-      <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-2xl max-w-md w-full p-6 space-y-6">
+      <AnimatedContent distance={14} duration={0.3} className="bg-white dark:bg-gray-800 rounded-2xl shadow-2xl max-w-md w-full p-6 space-y-6">
         {/* Header */}
         <div className="text-center">
           <div className="text-4xl mb-3 animate-bounce">🚀</div>
           <h2 className="text-2xl font-bold text-gray-900 dark:text-gray-100">
             Generating Your Portfolio
           </h2>
-          <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">
-            {currentStatus || 'Preparing...'}
+          <p className="text-sm font-medium mt-1">
+            <ShinyText text={currentStatus || 'Preparing...'} speed={3.2} />
           </p>
         </div>
 
@@ -110,7 +111,7 @@ const GenerationProgress = ({ progress, currentStatus, completedSections, curren
             </p>
           </div>
         )}
-      </div>
+      </AnimatedContent>
     </div>
   )
 }

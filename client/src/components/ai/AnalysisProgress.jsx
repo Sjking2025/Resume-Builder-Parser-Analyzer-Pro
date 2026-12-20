@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react'
 import { FaFileAlt, FaRobot, FaSearch, FaChartLine, FaBrain, FaCheck } from 'react-icons/fa'
+import { ShinyText, AnimatedContent } from '../reactbits'
 
 /**
  * Analysis Progress Component
@@ -18,17 +19,13 @@ const AnalysisProgress = ({ isAnalyzing }) => {
   
   // Simulate progress through steps
   useEffect(() => {
-    if (!isAnalyzing) {
-      setCurrentStep(0)
-      return
-    }
+    if (!isAnalyzing) return
     
-    setCurrentStep(0)
-    const intervals = [3000, 8000, 15000, 22000] // Timing for each step
+    const intervals = [0, 3000, 8000, 15000, 22000] // Timing for each step
     
     const timers = intervals.map((delay, index) => {
       return setTimeout(() => {
-        setCurrentStep(index + 1)
+        setCurrentStep(index)
       }, delay)
     })
     
@@ -39,14 +36,16 @@ const AnalysisProgress = ({ isAnalyzing }) => {
   
   return (
     <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center">
-      <div className="bg-white rounded-2xl shadow-2xl p-8 max-w-lg w-full mx-4 animate-fade-in">
+      <AnimatedContent distance={14} duration={0.3} className="bg-white rounded-2xl shadow-2xl p-8 max-w-lg w-full mx-4">
         {/* Header */}
         <div className="text-center mb-8">
           <div className="w-16 h-16 bg-gradient-to-r from-purple-500 to-primary-500 rounded-full flex items-center justify-center mx-auto mb-4">
             <FaRobot className="text-3xl text-white animate-pulse" />
           </div>
           <h2 className="text-2xl font-bold text-gray-800">Analyzing Your Resume</h2>
-          <p className="text-gray-500 mt-2">Our AI agents are working on your analysis...</p>
+          <p className="mt-2 font-medium">
+            <ShinyText text="Our AI agents are working on your analysis..." speed={3.2} />
+          </p>
         </div>
         
         {/* Progress Steps */}
@@ -82,7 +81,7 @@ const AnalysisProgress = ({ isAnalyzing }) => {
                     isActive ? 'text-primary-700' :
                     isComplete ? 'text-green-700' : 'text-gray-400'
                   }`}>
-                    {step.label}
+                    {isActive ? <ShinyText text={step.label} speed={2.8} /> : step.label}
                   </p>
                   {isActive && (
                     <p className="text-sm text-primary-500 animate-pulse">
@@ -117,7 +116,7 @@ const AnalysisProgress = ({ isAnalyzing }) => {
             style={{ width: `${((currentStep + 1) / steps.length) * 100}%` }}
           />
         </div>
-      </div>
+      </AnimatedContent>
     </div>
   )
 }

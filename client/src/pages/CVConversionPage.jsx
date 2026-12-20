@@ -5,6 +5,14 @@ import { FaExchangeAlt, FaSpinner, FaArrowLeft, FaCheck, FaExclamationTriangle }
 import { API_ENDPOINTS } from '../config/api'
 import { useAIRequest } from '../hooks/useAIRequest'
 import PreflightIndicator from '../components/ai/PreflightIndicator'
+import { SpotlightCard, ClickSpark, Magnet, Dropdown } from '../components/reactbits'
+
+const STYLE_OPTIONS = [
+  { value: 'standard', label: 'Standard Professional', description: 'Balanced tone for most corporate roles' },
+  { value: 'aggressive', label: 'Impact & Results Oriented', description: 'Punchy, metric-heavy achievement bullets' },
+  { value: 'conservative', label: 'Conservative / Traditional', description: 'Formal wording for finance, law, or academia' },
+  { value: 'creative', label: 'Creative / Modern', description: 'Fresh, energetic framing for startups and design' },
+]
 
 const CVConversionPage = () => {
   const navigate = useNavigate()
@@ -83,7 +91,10 @@ const CVConversionPage = () => {
           <FaArrowLeft /> Back to Editor
         </button>
         
-        <div className="bg-white rounded-2xl shadow-xl overflow-hidden">
+        <SpotlightCard
+          spotlightColor="rgba(147, 51, 234, 0.1)"
+          className="bg-white rounded-2xl shadow-xl overflow-hidden"
+        >
           <div className="bg-gradient-to-r from-purple-600 to-indigo-600 p-8 text-white">
             <h1 className="text-3xl font-bold mb-2 flex items-center gap-3">
               <FaExchangeAlt /> AI CV-to-Resume Conversion
@@ -119,19 +130,17 @@ const CVConversionPage = () => {
               
               {/* Style */}
               <div>
-                <label className="block text-sm font-semibold text-gray-800 mb-2">
+                <label htmlFor="cv-style-select" className="block text-sm font-semibold text-gray-800 mb-2">
                   Tone & Style
                 </label>
-                <select
+                <Dropdown
+                  id="cv-style-select"
+                  fullWidth
+                  accent="purple"
                   value={config.style}
-                  onChange={(e) => setConfig({...config, style: e.target.value})}
-                  className="w-full p-3 rounded-xl border border-gray-300 focus:border-purple-500 focus:ring-2 focus:ring-purple-200 outline-none transition-all"
-                >
-                  <option value="standard">Standard Professional</option>
-                  <option value="aggressive">Impact & Results Oriented (Aggressive)</option>
-                  <option value="conservative">Conservative / Traditional</option>
-                  <option value="creative">Creative / Modern</option>
-                </select>
+                  onChange={(val) => setConfig({ ...config, style: val })}
+                  options={STYLE_OPTIONS}
+                />
               </div>
               
               {/* Experience Level */}
@@ -185,30 +194,34 @@ const CVConversionPage = () => {
               )}
               
               {/* Submit Button */}
-              <button
-                onClick={handleConvert}
-                disabled={isConverting}
-                className={`w-full mt-4 py-4 rounded-xl font-bold text-lg text-white transition-all flex items-center justify-center gap-3 relative overflow-hidden ${
-                  isConverting
-                    ? 'bg-purple-400 cursor-not-allowed'
-                    : 'bg-gradient-to-r from-purple-600 to-indigo-600 hover:shadow-lg hover:-translate-y-0.5'
-                }`}
-              >
-                {isConverting ? (
-                  <>
-                    <FaSpinner className="animate-spin" />
-                    Converting (This may take up to a minute)...
-                  </>
-                ) : (
-                  <>
-                    <FaCheck />
-                    Generate Resume
-                  </>
-                )}
-              </button>
+              <ClickSpark sparkColor="#9333ea" sparkCount={10} className="w-full">
+                <Magnet magnetStrength={0.14} disabled={isConverting} className="w-full">
+                  <button
+                    onClick={handleConvert}
+                    disabled={isConverting}
+                    className={`w-full mt-4 py-4 rounded-xl font-bold text-lg text-white transition-all flex items-center justify-center gap-3 relative overflow-hidden ${
+                      isConverting
+                        ? 'bg-purple-400 cursor-not-allowed'
+                        : 'bg-gradient-to-r from-purple-600 to-indigo-600 hover:shadow-lg hover:-translate-y-0.5'
+                    }`}
+                  >
+                    {isConverting ? (
+                      <>
+                        <FaSpinner className="animate-spin" />
+                        Converting (This may take up to a minute)...
+                      </>
+                    ) : (
+                      <>
+                        <FaCheck />
+                        Generate Resume
+                      </>
+                    )}
+                  </button>
+                </Magnet>
+              </ClickSpark>
             </div>
           </div>
-        </div>
+        </SpotlightCard>
       </div>
     </div>
     </>

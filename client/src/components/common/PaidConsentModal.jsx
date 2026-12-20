@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { FaExclamationTriangle, FaTimes, FaCoins, FaRedo, FaCrown } from 'react-icons/fa';
 import { API_ENDPOINTS } from '../../config/api';
+import { Dropdown } from '../reactbits';
 
 const PaidConsentModal = () => {
   const [isOpen, setIsOpen] = useState(false);
@@ -87,17 +88,19 @@ const PaidConsentModal = () => {
               <label className="block text-sm font-semibold text-gray-700 mb-2">
                 <FaCrown className="inline text-amber-500 mr-1" /> Select Premium Model
               </label>
-              <select
+              <Dropdown
+                id="paid-model-select"
+                fullWidth
+                accent="amber"
                 value={selectedPaidModel}
-                onChange={(e) => setSelectedPaidModel(e.target.value)}
-                className="w-full px-4 py-3 rounded-xl border border-amber-300 focus:ring-2 focus:ring-amber-500 focus:border-amber-500 transition-colors text-sm bg-amber-50"
-              >
-                {models.map(m => (
-                  <option key={m.id} value={m.id}>
-                    {m.display_name} (${m.input_price_per_million}/M in)
-                  </option>
-                ))}
-              </select>
+                onChange={setSelectedPaidModel}
+                options={models.map((m) => ({
+                  value: m.id,
+                  label: m.display_name,
+                  badge: `$${m.input_price_per_million}/M in`,
+                  badgeTone: 'amber',
+                }))}
+              />
             </div>
           ) : (
             <div className="p-4 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-xl text-sm mb-6">
